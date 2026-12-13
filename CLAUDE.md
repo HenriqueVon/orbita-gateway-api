@@ -153,3 +153,9 @@ O usuário revisa e faz o commit manualmente.
 - [ ] Documentação atualizada apenas onde necessário
 - [ ] Aprendizados revisados (§9): listados com seu destino, ou "nada a registrar" declarado
 - [ ] Sem commit, sem push
+
+## 13. Modelo e esforço
+
+- No início de cada tarefa nova, diga em uma linha o modelo e o nível de esforço que melhor se encaixam nela, e explique por que esse modelo é o mais adequado em comparação com as alternativas (por exemplo: "Sonnet, esforço baixo: atualização mecânica de documentação; o raciocínio mais profundo do Opus aumentaria o custo sem melhorar o resultado").
+- Se o modelo ou o esforço recomendado for diferente do da sessão atual, não comece a tarefa: peça ao usuário que troque e encerre o turno. Quando o usuário responder, confirme a troca lendo o modelo e o esforço da sessão atual (ferramenta de informações da sessão, `get_session` com `"self"`), reporte o resultado e só então comece a tarefa. Se a sessão ainda estiver diferente, diga isso e peça de novo.
+- Reavalie se a tarefa se mostrar mais difícil ou mais fácil do que o estimado, e peça a troca de novo da mesma forma.
