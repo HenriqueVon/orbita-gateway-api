@@ -136,6 +136,8 @@ A documentação de produto e de arquitetura da Órbita fica no repositório `or
 - Nunca imprima nem commite o conteúdo do `.env`.
 - Não crie issues do GitHub, não modifique Projects, labels, milestones nem configurações do repositório, a menos que o usuário peça explicitamente.
 
+Mensagens de commit e PRs são em português, com o prefixo do conventional commits (`docs:`, `feat:`, `fix:`) e os termos técnicos em inglês; código e comentários continuam em inglês.
+
 O usuário revisa e faz o commit manualmente.
 
 ## 11. Escopo e segurança
