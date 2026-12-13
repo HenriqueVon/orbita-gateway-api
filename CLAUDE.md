@@ -117,6 +117,14 @@ Ao fim de toda tarefa, verifique se algo foi **descoberto** no caminho e que a p
   - preferência sobre como o Claude trabalha → memória do Claude, não o repositório.
 - Liste os aprendizados e seu destino no resumo final, e adicione-os ao mesmo pull request depois que o usuário concordar. Se não houver nada a registrar, diga isso explicitamente.
 
+### Documentação de produto
+
+A documentação de produto e de arquitetura da Órbita fica no repositório `orbita-product-docs`. Antes de dar uma mudança por concluída, verifique se ela altera comportamento, contrato, arquitetura, segurança, operação ou decisões do produto:
+
+- Se alterar, atualize o documento correspondente no `orbita-product-docs` no mesmo trabalho e cite o link no PR. Mapa: regra de produto, escopo ou requisito → `SDD.md` e `MATRIZ-REQUISITOS.md`; arquitetura e fluxo de requisição → `ARQUITETURA.md`; decisão nova ou revisada → um ADR em `decisoes/`; fluxos de Office e Dev → `FLUXOS.md`; roteamento e qualidade das respostas → `EVALS.md`; comandos de execução e demonstração → `DEMO.md`; prazo, ordem e cortes → `PLANO-4-DIAS.md` e `ROADMAP.md`.
+- Se não alterar, escreva no PR uma frase dizendo que nenhum documento de produto mudou.
+- Não edite o `orbita-product-docs` sem que o usuário peça ou aprove; proponha a mudança.
+
 ## 10. Regras de Git
 
 - **Antes de escrever qualquer código, verifique a branch atual (`git branch --show-current`). Ela deve ser `develop`.** Se não for, pare, reporte a branch e peça ao usuário para trocar. Não troque de branch, não faça pull nem crie branches por conta própria.
@@ -151,6 +159,7 @@ O usuário revisa e faz o commit manualmente.
 - [ ] lint ok · checagem de tipos ok · testes ok (resultados mostrados)
 - [ ] Diff revisado; sem arquivos não intencionais
 - [ ] Documentação atualizada apenas onde necessário
+- [ ] Documentação de produto (`orbita-product-docs`) verificada: atualizada, ou PR diz que nada mudou
 - [ ] Aprendizados revisados (§9): listados com seu destino, ou "nada a registrar" declarado
 - [ ] Sem commit, sem push
 
