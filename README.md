@@ -5,38 +5,38 @@
 [![CodeQL](https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/actions/workflows/codeql.yml/badge.svg)](https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A production-minded starting point for REST APIs on **AWS Lambda**: Node.js 24, TypeScript, Express, Zod, tsyringe and Prisma 7 on PostgreSQL. Create a project, run one command, and start with a layered architecture, a tested OpenAPI document, CI/CD and written conventions already in place.
+Um ponto de partida pensado para produção para APIs REST no **AWS Lambda**: Node.js 24, TypeScript, Express, Zod, tsyringe e Prisma 7 sobre PostgreSQL. Crie um projeto, rode um comando e comece com uma arquitetura em camadas, um documento OpenAPI testado, CI/CD e convenções escritas já prontos.
 
-[**Use this template**](https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/generate) · [**Browse the API docs**](https://henriquevon.github.io/template-nodejs-express-lambda-prisma-api/) (static Swagger UI of the example module)
+[**Use este template**](https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/generate) · [**Veja a documentação da API**](https://henriquevon.github.io/template-nodejs-express-lambda-prisma-api/) (Swagger UI estático do módulo de exemplo)
 
-## Why it is useful
+## Por que é útil
 
-- **A clear flow in every module.** route → Zod validation → controller → use case → repository → Prisma. Each layer has one job and the rules are written down in [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
-- **Documentation that cannot drift.** The OpenAPI document is checked by tests against the Express routes, the Prisma model, the error bodies and the real request pipeline. A change to a route without its docs fails the build.
-- **Tested against a real database.** Besides the fast unit tests, an integration suite runs the repositories and the whole API on PostgreSQL (locally with Docker Compose, in CI with a service container) and checks that the migrations produce exactly the `schema.prisma`.
-- **Built for Lambda, not just deployed to it.** A small, configurable database pool per container, a throttle on the API, structured JSON logs and a request id that matches the API Gateway one. The trade-offs are written down in [docs/SERVERLESS.md](docs/SERVERLESS.md).
-- **Decisions, not just code.** Six [architecture decision records](docs/adr/README.md) say why Express, why use cases and repositories, why Prisma, why one Lambda, and what each choice costs.
-- **One command to start.** `npm run init -- --name orders-api` renames the service everywhere, creates the `.env` with a random API key and can remove the example module.
-- **A reference module.** `src/modules/example` is a complete CRUD with use case, route and contract tests, to copy when adding a resource.
-- **Deploy pipeline included.** GitHub Actions run lint, type check and tests, apply the Prisma migrations and deploy to AWS with the Serverless Framework, per environment, through an OIDC role.
-- **Ready for AI-assisted work.** `CLAUDE.md` and `docs/` give an assistant, or a new teammate, the architecture, the conventions and the checks to run.
+- **Um fluxo claro em todo módulo.** rota → validação com Zod → controller → use case → repositório → Prisma. Cada camada tem uma única função, e as regras estão escritas em [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
+- **Documentação que não se desatualiza.** Testes verificam o documento OpenAPI contra as rotas do Express, o modelo do Prisma, os corpos de erro e o pipeline real de requisições. Uma mudança em uma rota sem a documentação correspondente quebra o build.
+- **Testado contra um banco de dados real.** Além dos testes unitários rápidos, uma suíte de integração executa os repositórios e a API inteira em PostgreSQL (localmente com Docker Compose, no CI com um service container) e confere que as migrations produzem exatamente o `schema.prisma`.
+- **Feito para o Lambda, não apenas implantado nele.** Um pool de banco pequeno e configurável por container, um throttle na API, logs JSON estruturados e um request id igual ao do API Gateway. Os trade-offs estão escritos em [docs/SERVERLESS.md](docs/SERVERLESS.md).
+- **Decisões, não apenas código.** Seis [architecture decision records](docs/adr/README.md) explicam por que Express, por que use cases e repositórios, por que Prisma, por que um único Lambda e quanto cada escolha custa.
+- **Um comando para começar.** `npm run init -- --name orders-api` renomeia o serviço em todos os lugares, cria o `.env` com uma API key aleatória e pode remover o módulo de exemplo.
+- **Um módulo de referência.** `src/modules/example` é um CRUD completo com use case, rota e testes de contrato, para copiar ao adicionar um recurso.
+- **Pipeline de deploy incluído.** O GitHub Actions executa lint, checagem de tipos e testes, aplica as migrations do Prisma e faz o deploy na AWS com o Serverless Framework, por ambiente, por meio de uma role OIDC.
+- **Pronto para trabalho assistido por IA.** `CLAUDE.md` e `docs/` dão a um assistente, ou a uma pessoa nova no time, a arquitetura, as convenções e as verificações a executar.
 
-## Use it
+## Como usar
 
-1. Click **Use this template** (or copy this folder).
-2. Run `npm run init -- --name orders-api` (add `--remove-example` to start without the example module).
-3. Run `docker compose up -d` (a local PostgreSQL), then `npm install`, `npm run prisma:generate`, `npm run prisma:migrate:dev` and `npm run dev`.
+1. Clique em **Use this template** (ou copie esta pasta).
+2. Rode `npm run init -- --name orders-api` (adicione `--remove-example` para começar sem o módulo de exemplo).
+3. Rode `docker compose up -d` (um PostgreSQL local), depois `npm install`, `npm run prisma:generate`, `npm run prisma:migrate:dev` e `npm run dev`.
 
-Every option, the decisions behind the template and how to evolve it are in [TEMPLATE.md](TEMPLATE.md).
+Todas as opções, as decisões por trás do template e como evoluí-lo estão em [TEMPLATE.md](TEMPLATE.md).
 
-## The first minutes, with real output
+## Os primeiros minutos, com saída real
 
-What creating a project named `orders-api` looks like. The output below was copied from a real run, with the cuts marked; your timings will differ, and `npm install` is left out because it only downloads packages.
+Como é criar um projeto chamado `orders-api`. A saída abaixo foi copiada de uma execução real, com os cortes marcados; seus tempos serão diferentes, e o `npm install` foi omitido porque só baixa pacotes.
 
 <details>
-<summary>Create the project, start the database, migrate and run the tests</summary>
+<summary>Criar o projeto, iniciar o banco, aplicar as migrations e rodar os testes</summary>
 
-**1. Create the project from the template**
+**1. Crie o projeto a partir do template**
 
 ```text
 $ npm run init -- --name orders-api
@@ -57,7 +57,7 @@ Before the first deploy: set the AWS_ROLE_ARN and AWS_REGION variables, and the 
 DIRECT_DATABASE_URL and API_KEY secrets, in the dev and prd GitHub environments.
 ```
 
-**2. Start a local PostgreSQL** (it creates the application, shadow and test databases)
+**2. Inicie um PostgreSQL local** (ele cria os bancos da aplicação, shadow e de teste)
 
 ```text
 $ docker compose up -d
@@ -71,7 +71,7 @@ $ docker compose up -d
  Container orders-api-db  Started
 ```
 
-**3. Apply the migrations** (the lines about the Prisma configuration and its update notice are cut)
+**3. Aplique as migrations** (as linhas sobre a configuração do Prisma e o aviso de atualização foram cortadas)
 
 ```text
 $ npm run prisma:migrate:dev
@@ -87,7 +87,7 @@ migrations/
 Your database is now in sync with your schema.
 ```
 
-**4. Run the unit tests** (no database needed; the list of files is cut)
+**4. Rode os testes unitários** (não precisam de banco; a lista de arquivos foi cortada)
 
 ```text
 $ npm run test:run
@@ -97,7 +97,7 @@ $ npm run test:run
    Duration  3.11s (transform 2.29s, setup 8.28s, import 11.67s, tests 1.19s, environment 4ms)
 ```
 
-**5. Run the integration tests** (against the database of step 2; the list of files is cut)
+**5. Rode os testes de integração** (contra o banco do passo 2; a lista de arquivos foi cortada)
 
 ```text
 $ npm run test:integration
@@ -107,11 +107,11 @@ $ npm run test:integration
    Duration  15.70s (transform 295ms, setup 241ms, import 810ms, tests 860ms, environment 0ms)
 ```
 
-Most of the 15 seconds go to applying the migrations and checking that they produce exactly `schema.prisma`. Then `npm run dev` starts the API, and the next section shows a request.
+A maior parte dos 15 segundos vai para aplicar as migrations e conferir que elas produzem exatamente o `schema.prisma`. Depois, `npm run dev` inicia a API, e a próxima seção mostra uma requisição.
 
 </details>
 
-## How a request flows
+## Como uma requisição flui
 
 ```mermaid
 flowchart LR
@@ -126,11 +126,11 @@ flowchart LR
   uc -. "AppError: 404 / 409" .-> err
 ```
 
-`GET /health` is the only public route. A controller never holds business logic, a use case never touches Prisma, and only the repository talks to the database.
+`GET /health` é a única rota pública. Um controller nunca contém lógica de negócio, um use case nunca toca o Prisma, e só o repositório fala com o banco de dados.
 
-## Try it
+## Experimente
 
-With the server running (`npm run dev`) and the `API_KEY` of your `.env`:
+Com o servidor rodando (`npm run dev`) e a `API_KEY` do seu `.env`:
 
 ```bash
 curl -X POST http://localhost:3000/v1/api/examples \
@@ -148,25 +148,25 @@ curl -X POST http://localhost:3000/v1/api/examples \
 }
 ```
 
-The same request without `x-api-key` answers `401 {"message":"Missing x-api-key header","code":"UNAUTHORIZED"}`, and a name shorter than 3 characters answers `400` with the list of invalid fields. Every response above is part of the OpenAPI document, which the tests compare with the real behavior.
+A mesma requisição sem `x-api-key` responde `401 {"message":"Missing x-api-key header","code":"UNAUTHORIZED"}`, e um nome com menos de 3 caracteres responde `400` com a lista dos campos inválidos. Toda resposta acima faz parte do documento OpenAPI, que os testes comparam com o comportamento real.
 
-Every response carries an `x-request-id` header, and the server writes one JSON line per request with the same id. These are the lines of a failed and a successful call, as the server printed them:
+Toda resposta traz um header `x-request-id`, e o servidor escreve uma linha JSON por requisição com o mesmo id. Estas são as linhas de uma chamada que falhou e de uma que deu certo, como o servidor as imprimiu:
 
 ```json
 {"time":"2026-11-23T12:13:59.213Z","level":"info","event":"http_request","requestId":"60533a06-c764-411f-8415-3280c1d2bf54","method":"POST","path":"/v1/api/examples","status":201,"durationMs":156.1}
 {"time":"2026-11-23T12:13:59.217Z","level":"warn","event":"app_error","requestId":"d66932b9-8a0c-47a8-b48f-2fd30f6e24c9","status":409,"code":"CONFLICT","message":"Example name already exists!","method":"POST","path":"/v1/api/examples"}
 ```
 
-## Design notes
+## Notas de design
 
-| Read | To learn |
+| Leia | Para aprender |
 |---|---|
-| [docs/adr/](docs/adr/README.md) | Why each foundation was chosen, the alternatives, and what it costs |
-| [docs/SERVERLESS.md](docs/SERVERLESS.md) | Cold starts, database connections, concurrency, limits, and when not to use Lambda |
-| [docs/SECURITY.md](docs/SECURITY.md) | What the API key gives, what it does not, and what to add before real data |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The request lifecycle, the layers and the test strategy |
+| [docs/adr/](docs/adr/README.md) | Por que cada fundação foi escolhida, as alternativas e o que ela custa |
+| [docs/SERVERLESS.md](docs/SERVERLESS.md) | Cold starts, conexões com o banco, concorrência, limites e quando não usar o Lambda |
+| [docs/SECURITY.md](docs/SECURITY.md) | O que a API key garante, o que não garante e o que adicionar antes de usar dados reais |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | O ciclo de vida da requisição, as camadas e a estratégia de testes |
 
-## What is inside
+## O que há dentro
 
 ```
 src/
@@ -178,38 +178,38 @@ src/
 └── modules/example/                             reference CRUD: routes, use cases, repository, tests
 ```
 
-| Concern | Choice |
+| Preocupação | Escolha |
 |---|---|
-| Runtime | Node.js 24, AWS Lambda behind an HTTP API, bundled with esbuild |
-| Web | Express 4 through `serverless-http` |
-| Validation and docs | Zod 4 and `zod-to-openapi`, Swagger UI on the local server |
-| Dependency injection | tsyringe |
-| Data | Prisma 7 with the `pg` adapter, PostgreSQL |
-| Tests | Vitest and Supertest |
-| CI/CD | GitHub Actions and the Serverless Framework |
+| Runtime | Node.js 24, AWS Lambda atrás de uma HTTP API, empacotado com esbuild |
+| Web | Express 4 via `serverless-http` |
+| Validação e docs | Zod 4 e `zod-to-openapi`, Swagger UI no servidor local |
+| Injeção de dependência | tsyringe |
+| Dados | Prisma 7 com o adapter `pg`, PostgreSQL |
+| Testes | Vitest e Supertest |
+| CI/CD | GitHub Actions e Serverless Framework |
 
 ---
 
-*Below is the README every new project starts with; `npm run init` replaces everything above this line.*
+*Abaixo está o README com o qual todo projeto novo começa; `npm run init` substitui tudo que está acima desta linha.*
 
 <!-- @template:only:end -->
 # My Service API
 
-> One sentence about what this service does. Replace this line.
+> Uma frase sobre o que este serviço faz. Substitua esta linha.
 
-REST API running on AWS Lambda. The business concepts are described in [docs/DOMAIN.md](docs/DOMAIN.md).
+API REST executando no AWS Lambda. Os conceitos de negócio estão descritos em [docs/DOMAIN.md](docs/DOMAIN.md).
 
 **Stack:** TypeScript · Express 4 · Zod · tsyringe · Prisma 7 (PostgreSQL) · Vitest · AWS Lambda (Serverless Framework).
 
-## Quick Start
+## Início rápido
 
-Requirements: Node.js 24 (see `.nvmrc`), npm, and Docker (or any PostgreSQL database you control).
+Requisitos: Node.js 24 (veja `.nvmrc`), npm e Docker (ou qualquer banco PostgreSQL sob seu controle).
 
 ```bash
 npm install
 ```
 
-Create `.env` from [`.env.example`](.env.example) (set `API_KEY`; the database URLs already match the Docker database). Then start the database:
+Crie o `.env` a partir de [`.env.example`](.env.example) (defina `API_KEY`; as URLs do banco já correspondem ao banco do Docker). Depois inicie o banco:
 
 ```bash
 docker compose up -d
@@ -227,19 +227,19 @@ npm run prisma:migrate:dev
 npm run dev
 ```
 
-The API listens on `http://localhost:<PORT>/v1/api`. `GET /health` is public; every other request needs the header `x-api-key: <API_KEY>`.
+A API escuta em `http://localhost:<PORT>/v1/api`. `GET /health` é público; toda outra requisição precisa do header `x-api-key: <API_KEY>`.
 
-Set `DOCS_ENABLED=true` to serve Swagger UI at `http://localhost:<PORT>/docs`. Docs are served by the local server only.
+Defina `DOCS_ENABLED=true` para servir o Swagger UI em `http://localhost:<PORT>/docs`. A documentação é servida apenas pelo servidor local.
 
-Full setup, commands, migrations and workflow: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Configuração completa, comandos, migrations e fluxo de trabalho: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Git hooks
 
-Versioned hooks in `.githooks/` block direct commits to `main` and `develop`, and pushes that update or delete them. `npm install` enables them by pointing `core.hooksPath` at that folder. To enable them by hand, run `git config core.hooksPath .githooks`.
+Hooks versionados em `.githooks/` bloqueiam commits diretos em `main` e `develop`, e pushes que atualizam ou apagam essas branches. O `npm install` os ativa apontando `core.hooksPath` para essa pasta. Para ativá-los manualmente, rode `git config core.hooksPath .githooks`.
 
-They are a local guard rail: `--no-verify` skips them. Branch protection on the remote is the real barrier.
+Eles são uma proteção local: `--no-verify` os ignora. A proteção de branch no remoto é a barreira de verdade.
 
-## Checks
+## Verificações
 
 ```bash
 npm run lint
@@ -253,32 +253,32 @@ npm run check:ts
 npm run test:run
 ```
 
-The integration tests need the Docker database (`docker compose up -d`) and `TEST_DATABASE_URL` from `.env.example`:
+Os testes de integração precisam do banco do Docker (`docker compose up -d`) e do `TEST_DATABASE_URL` de `.env.example`:
 
 ```bash
 npm run test:integration
 ```
 
-CI runs the same checks, plus the integration tests against a PostgreSQL service container, on pull requests to `develop`/`main` and before every deploy.
+O CI executa as mesmas verificações, mais os testes de integração contra um service container de PostgreSQL, em pull requests para `develop`/`main` e antes de todo deploy.
 
-## Deployment
+## Deploy
 
-A push to `develop` deploys the `dev` stage; a push to `main` deploys `prod` (GitHub Actions + Serverless). Pending database migrations are applied by the pipeline to the target stage before the deploy. The required GitHub environments, variables and secrets are listed in [docs/DEVELOPMENT.md §11](docs/DEVELOPMENT.md#11-deployment).
+Um push para `develop` faz o deploy do stage `dev`; um push para `main` faz o deploy de `prod` (GitHub Actions + Serverless). As migrations de banco pendentes são aplicadas pelo pipeline no stage de destino antes do deploy. Os environments, variáveis e secrets necessários do GitHub estão listados em [docs/DEVELOPMENT.md §11](docs/DEVELOPMENT.md#11-deploy).
 
-## Documentation
+## Documentação
 
-| Document | Purpose |
+| Documento | Finalidade |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | How an AI assistant operates in this repository. |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the system is built today. |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, commands, step-by-step guides and pitfalls. |
-| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | The rules new code follows. |
-| [docs/SERVERLESS.md](docs/SERVERLESS.md) | Running on Lambda: trade-offs and the checklist before production. |
-| [docs/SECURITY.md](docs/SECURITY.md) | What is protected, the limits of the API key and what to add. |
+| [CLAUDE.md](CLAUDE.md) | Como um assistente de IA opera neste repositório. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Como o sistema é construído hoje. |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Configuração, comandos, guias passo a passo e armadilhas. |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | As regras que o código novo segue. |
+| [docs/SERVERLESS.md](docs/SERVERLESS.md) | Rodando no Lambda: trade-offs e a checklist antes da produção. |
+| [docs/SECURITY.md](docs/SECURITY.md) | O que é protegido, os limites da API key e o que adicionar. |
 | [docs/adr/](docs/adr/README.md) | Architecture decision records. |
-| [docs/DOMAIN.md](docs/DOMAIN.md) | Business concepts and rules. |
-| [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Every table, column, constraint and enum of the database. |
+| [docs/DOMAIN.md](docs/DOMAIN.md) | Conceitos e regras de negócio. |
+| [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Toda tabela, coluna, constraint e enum do banco de dados. |
 
-## License
+## Licença
 
 [MIT](LICENSE)

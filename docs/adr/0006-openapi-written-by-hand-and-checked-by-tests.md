@@ -1,29 +1,29 @@
-# 0006. OpenAPI written by hand and checked by tests
+# 0006. OpenAPI escrito à mão e verificado por testes
 
-- **Status:** Accepted
-- **Date:** 2026-11-23
+- **Status:** Aceito
+- **Data:** 2026-11-23
 
-## Context
+## Contexto
 
-The API contract is what other teams and clients depend on, and documentation that drifts from the code is worse than none. Documentation generated from decorators or annotations can still be wrong about what the runtime does (the status codes, the error bodies, the examples).
+O contrato da API é aquilo de que outros times e clientes dependem, e uma documentação que se afasta do código é pior que nenhuma. Uma documentação gerada a partir de decorators ou anotações ainda pode estar errada sobre o que o runtime faz (os status codes, os corpos de erro, os exemplos).
 
-## Decision
+## Decisão
 
-Keep the OpenAPI document **in code, written by hand** with `zod-to-openapi`, reusing the Zod schemas that validate the requests, and make the **tests fail when it drifts**:
+Manter o documento OpenAPI **no código, escrito à mão** com o `zod-to-openapi`, reaproveitando os schemas Zod que validam as requisições, e fazer os **testes falharem quando ele se desviar**:
 
-- every Express route is documented, and only those routes;
-- each operation documents the success status its method uses, the global errors, `400`, `404` where there is an `{id}`, and `409` where a unique constraint or foreign key can fail;
-- every documented example runs through the real route, validation, controller and use case (with a mocked repository) and must produce the documented status and body;
-- the error bodies match what the middlewares produce, and each response schema has the fields and JSON types of its Prisma model.
+- toda rota do Express é documentada, e só essas rotas;
+- cada operação documenta o status de sucesso que o seu método usa, os erros globais, `400`, `404` onde há um `{id}`, e `409` onde uma constraint de unicidade ou chave estrangeira pode falhar;
+- todo exemplo documentado passa pela rota, validação, controller e use case reais (com um repositório mockado) e deve produzir o status e o corpo documentados;
+- os corpos de erro correspondem ao que os middlewares produzem, e cada schema de resposta tem os campos e tipos JSON do seu model do Prisma.
 
-## Alternatives considered
+## Alternativas consideradas
 
-- **Generate the document from the routes** (decorators, `tsoa`, NestJS Swagger). Less to write, but the generated document describes what was annotated, not necessarily what runs, and it adds annotations to the code.
-- **Contract first** (write the OpenAPI file, generate server stubs and validators). The strongest guarantee and the right choice for public APIs with many consumers, but it brings a code generation step and a second source of truth to keep in order.
-- **No documentation.** Not an option for an API with consumers.
+- **Gerar o documento a partir das rotas** (decorators, `tsoa`, NestJS Swagger). Menos a escrever, mas o documento gerado descreve o que foi anotado, não necessariamente o que executa, e acrescenta anotações ao código.
+- **Contract first** (escrever o arquivo OpenAPI, gerar stubs de servidor e validadores). A garantia mais forte e a escolha certa para APIs públicas com muitos consumidores, mas traz uma etapa de geração de código e uma segunda fonte da verdade para manter em ordem.
+- **Sem documentação.** Não é uma opção para uma API com consumidores.
 
-## Consequences
+## Consequências
 
-- The contract is checked on every pull request, and the examples in Swagger are guaranteed to be accepted by the API.
-- There is some duplication (a Zod schema and a path definition for each operation) and the specs assume the five CRUD operations of a module. A route outside that shape needs its own checks ([DEVELOPMENT.md §5](../DEVELOPMENT.md#5-how-to-add-or-change-an-endpoint)).
-- The route listing helper depends on Express 4 router internals ([ADR 0001](0001-express-instead-of-nestjs.md)).
+- O contrato é verificado em todo pull request, e os exemplos no Swagger têm a garantia de serem aceitos pela API.
+- Há alguma duplicação (um schema Zod e uma definição de path para cada operação) e as specs presumem as cinco operações CRUD de um módulo. Uma rota fora desse formato precisa das suas próprias verificações ([DEVELOPMENT.md §5](../DEVELOPMENT.md#5-como-adicionar-ou-alterar-um-endpoint)).
+- O helper de listagem de rotas depende dos internos do router do Express 4 ([ADR 0001](0001-express-instead-of-nestjs.md)).

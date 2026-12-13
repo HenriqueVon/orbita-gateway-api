@@ -1,23 +1,23 @@
-# 0005. tsyringe for dependency injection
+# 0005. tsyringe para injeção de dependência
 
-- **Status:** Accepted
-- **Date:** 2026-11-23
+- **Status:** Aceito
+- **Data:** 2026-11-23
 
-## Context
+## Contexto
 
-Use cases depend on repository interfaces, and controllers depend on use cases. Tests need to build them with fakes, and the application needs one place that decides which implementation is real.
+Os use cases dependem de interfaces de repositório, e os controllers dependem de use cases. Os testes precisam construí-los com fakes, e a aplicação precisa de um único lugar que decida qual implementação é a real.
 
-## Decision
+## Decisão
 
-Use **tsyringe** with constructor injection. Repositories are registered once, as singletons, under a string token in `src/shared/container/index.ts`. Controllers and use cases are `@injectable()` classes resolved by class, and every constructor parameter carries an explicit `@inject(...)`.
+Usar o **tsyringe** com injeção por construtor. Os repositórios são registrados uma única vez, como singletons, sob um token string em `src/shared/container/index.ts`. Controllers e use cases são classes `@injectable()` resolvidas pela classe, e todo parâmetro de construtor leva um `@inject(...)` explícito.
 
-## Alternatives considered
+## Alternativas consideradas
 
-- **Manual wiring** (a file that calls `new` for each class). No decorators and no `reflect-metadata`, and the dependencies are as visible as they can be. It is a reasonable choice and the cheapest to understand, but the wiring file grows with every module and every operation.
-- **InversifyJS or NestJS injection.** More features (scopes, modules) than the services use, and a heavier dependency.
+- **Ligação manual** (um arquivo que chama `new` para cada classe). Sem decorators e sem `reflect-metadata`, e as dependências ficam o mais visíveis possível. É uma escolha razoável e a mais barata de entender, mas o arquivo de ligação cresce a cada módulo e a cada operação.
+- **InversifyJS ou a injeção do NestJS.** Mais recursos (escopos, módulos) do que os serviços usam, e uma dependência mais pesada.
 
-## Consequences
+## Consequências
 
-- Decorators need `experimentalDecorators` and `emitDecoratorMetadata` in `tsconfig.json` and `import 'reflect-metadata'` first. esbuild, which bundles the Lambda and runs the tests, does not emit decorator metadata, so the types cannot be used to find a dependency: `@inject(...)` is required on **every** parameter.
-- `controllerAdapter` resolves the controller from a per-request child container. Nothing is registered with a scoped lifecycle, so that container does not make anything request-scoped: every request shares the singletons. It is kept so that a future request-scoped dependency (the current user, for instance) has a place; if that need never comes, removing it is a small, safe simplification.
-- A repository that is not registered fails only when a request resolves it. No test checks `src/shared/container/index.ts`: the integration tests that go through the real app are what catch a missing registration.
+- Os decorators exigem `experimentalDecorators` e `emitDecoratorMetadata` no `tsconfig.json` e `import 'reflect-metadata'` primeiro. O esbuild, que empacota o Lambda e roda os testes, não emite metadata de decorators, então os tipos não podem ser usados para achar uma dependência: o `@inject(...)` é obrigatório em **todo** parâmetro.
+- O `controllerAdapter` resolve o controller a partir de um container filho por requisição. Nada é registrado com ciclo de vida com escopo, então esse container não torna nada com escopo de requisição: toda requisição compartilha os singletons. Ele foi mantido para que uma futura dependência com escopo de requisição (a pessoa usuária atual, por exemplo) tenha um lugar; se essa necessidade nunca vier, removê-lo é uma simplificação pequena e segura.
+- Um repositório não registrado só falha quando uma requisição o resolve. Nenhum teste verifica o `src/shared/container/index.ts`: os testes de integração que passam pelo app real é que pegam um registro faltando.

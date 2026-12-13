@@ -1,37 +1,37 @@
 # Architecture Decision Records
 
-An ADR records **one decision, why it was taken, and what it costs**, so that the next developer can tell a deliberate choice from an accident, and can change it knowing what it was protecting. They are short on purpose.
+Um ADR registra **uma decisão, por que ela foi tomada e o que ela custa**, para que a próxima pessoa desenvolvedora distinga uma escolha deliberada de um acidente e possa mudá-la sabendo o que ela protegia. Eles são curtos de propósito.
 
-These records describe the foundations of the template. They were written when the template was created, from two services that already used these choices. A project keeps them as its starting point, and **replaces** one with a new ADR when it decides differently (mark the old one `Superseded by NNNN`). Never edit an accepted decision to say something else: add a new record.
+Estes registros descrevem as fundações do template. Foram escritos quando o template foi criado, a partir de dois serviços que já usavam essas escolhas. Um projeto os mantém como ponto de partida e **substitui** um deles por um novo ADR quando decidir diferente (marque o antigo como `Substituído por NNNN`). Nunca edite uma decisão aceita para dizer outra coisa: adicione um novo registro.
 
-| # | Decision | Status |
+| # | Decisão | Status |
 |---|---|---|
-| [0001](0001-express-instead-of-nestjs.md) | Express with an explicit module structure, not NestJS | Accepted |
-| [0002](0002-modules-with-use-cases-and-repositories.md) | Modules made of route, controller, use case and repository | Accepted |
-| [0003](0003-prisma-with-the-pg-adapter.md) | Prisma 7 with the `pg` driver adapter | Accepted |
-| [0004](0004-lambda-with-the-serverless-framework.md) | One Lambda for the whole API, deployed with the Serverless Framework | Accepted |
-| [0005](0005-tsyringe-for-dependency-injection.md) | tsyringe for dependency injection | Accepted |
-| [0006](0006-openapi-written-by-hand-and-checked-by-tests.md) | OpenAPI written by hand and checked by tests | Accepted |
+| [0001](0001-express-instead-of-nestjs.md) | Express com uma estrutura de módulos explícita, e não NestJS | Aceito |
+| [0002](0002-modules-with-use-cases-and-repositories.md) | Módulos compostos por rota, controller, use case e repositório | Aceito |
+| [0003](0003-prisma-with-the-pg-adapter.md) | Prisma 7 com o driver adapter `pg` | Aceito |
+| [0004](0004-lambda-with-the-serverless-framework.md) | Um único Lambda para a API inteira, implantado com o Serverless Framework | Aceito |
+| [0005](0005-tsyringe-for-dependency-injection.md) | tsyringe para injeção de dependência | Aceito |
+| [0006](0006-openapi-written-by-hand-and-checked-by-tests.md) | OpenAPI escrito à mão e verificado por testes | Aceito |
 
-## Format
+## Formato
 
-Copy this skeleton to `NNNN-short-title.md` (next number, kebab-case title) and add a row to the table above.
+Copie este esqueleto para `NNNN-titulo-curto.md` (próximo número, título em kebab-case) e adicione uma linha à tabela acima.
 
 ```markdown
-# NNNN. Title of the decision
+# NNNN. Título da decisão
 
-- **Status:** Proposed | Accepted | Superseded by NNNN
-- **Date:** YYYY-MM-DD
+- **Status:** Proposto | Aceito | Substituído por NNNN
+- **Data:** AAAA-MM-DD
 
-## Context
-The situation and the forces at play: what makes this a decision.
+## Contexto
+A situação e as forças em jogo: o que faz disto uma decisão.
 
-## Decision
-What we do, in one or two sentences.
+## Decisão
+O que fazemos, em uma ou duas frases.
 
-## Alternatives considered
-Each option and why it was not chosen.
+## Alternativas consideradas
+Cada opção e por que não foi escolhida.
 
-## Consequences
-What gets easier, what gets harder, and what we accept.
+## Consequências
+O que fica mais fácil, o que fica mais difícil e o que aceitamos.
 ```
