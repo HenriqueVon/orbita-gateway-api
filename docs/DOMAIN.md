@@ -1,35 +1,35 @@
-# My Service API Domain
+# Domínio do My Service API
 
-The business concepts and rules of this service, in plain language. Technical structure is in [ARCHITECTURE.md](ARCHITECTURE.md); this file is about *what the service means*, not how it is built.
+Os conceitos e as regras de negócio deste serviço, em linguagem simples. A estrutura técnica está em [ARCHITECTURE.md](ARCHITECTURE.md); este arquivo trata de *o que o serviço significa*, não de como ele é construído.
 
-Mark each rule with its status so nobody treats a wish as current behavior:
+Marque cada regra com o seu status para que ninguém trate um desejo como comportamento atual:
 
-| Status | Meaning |
+| Status | Significado |
 |---|---|
-| **Enforced** | The code or the database rejects violations. |
-| **Stored only** | The data exists, but nothing enforces the rule yet. |
-| **Open** | A question not decided yet. Do not implement a guess: present options. |
+| **Enforced** | O código ou o banco de dados rejeita violações. |
+| **Stored only** | O dado existe, mas nada faz valer a regra ainda. |
+| **Open** | Uma pergunta ainda não decidida. Não implemente um palpite: apresente opções. |
 
-## 1. Purpose
+## 1. Finalidade
 
-> What problem does this service solve, for whom, and what is out of scope? Replace this paragraph.
+> Que problema este serviço resolve, para quem, e o que está fora do escopo? Substitua este parágrafo.
 
-## 2. Concepts
+## 2. Conceitos
 
-| Concept | Meaning | Module |
+| Conceito | Significado | Módulo |
 |---|---|---|
 | | | |
 
-> The `example` module of the template is a placeholder concept. Remove it from this table when the module is removed.
+> O módulo `example` do template é um conceito de placeholder. Remova-o desta tabela quando o módulo for removido.
 
-## 3. Rules per module
+## 3. Regras por módulo
 
-### 3.1 <Module>
+### 3.1 <Módulo>
 
-| Rule | Status | Where it is enforced |
+| Regra | Status | Onde é aplicada |
 |---|---|---|
 | | | |
 
-## 4. Open questions
+## 4. Perguntas em aberto
 
 - [ ] 

@@ -1,23 +1,23 @@
-# Security Policy
+# Política de segurança
 
-## Scope
+## Escopo
 
-This repository is a **template**. It contains no production data, and its default settings are meant for local development: the sample credentials in `.env.example` and `docker-compose.yml` are placeholders for a throwaway database. A security problem in the template is a problem in the code or in the defaults that every new project inherits, for example a middleware that fails open, an unsafe default in the deploy workflow or a vulnerable dependency.
+Este repositório é um **template**. Ele não contém dados de produção, e suas configurações padrão servem ao desenvolvimento local: as credenciais de exemplo em `.env.example` e `docker-compose.yml` são placeholders para um banco descartável. Um problema de segurança no template é um problema no código ou nos padrões que todo projeto novo herda, por exemplo um middleware que falha aberto, um padrão inseguro no workflow de deploy ou uma dependência vulnerável.
 
-## Supported versions
+## Versões suportadas
 
-Only the latest commit on `main` and the latest release are maintained.
+Apenas o último commit em `main` e o último release são mantidos.
 
-## Reporting a vulnerability
+## Reportar uma vulnerabilidade
 
-Please **do not open a public issue** for a vulnerability. Use GitHub's private reporting: open the **Security** tab of this repository and choose **Report a vulnerability**. Include what you found, how to reproduce it and which files are involved.
+Por favor, **não abra uma issue pública** para uma vulnerabilidade. Use o reporte privado do GitHub: abra a aba **Security** deste repositório e escolha **Report a vulnerability**. Inclua o que você encontrou, como reproduzir e quais arquivos estão envolvidos.
 
-You can expect an acknowledgement within a few days. This is a personal project, so there is no guaranteed response time and no bug bounty.
+Você pode esperar uma confirmação de recebimento em alguns dias. Este é um projeto pessoal, então não há prazo de resposta garantido nem programa de recompensas.
 
-## For projects created from this template
+## Para projetos criados a partir deste template
 
-This file belongs to the template and is deleted by `npm run init`. Add your own policy to your project, and keep these in mind from the start:
+Este arquivo pertence ao template e é apagado pelo `npm run init`. Adicione a sua própria política ao seu projeto e tenha estes pontos em mente desde o início:
 
-- Never commit `.env`; configure secrets in the GitHub environments and in your cloud provider.
-- Use a long random `API_KEY` (`npm run init` generates one for the local `.env`).
-- Review the Dependabot pull requests: they carry the security updates of your dependencies.
+- Nunca faça commit do `.env`; configure os secrets nos environments do GitHub e no seu provedor de nuvem.
+- Use uma `API_KEY` longa e aleatória (o `npm run init` gera uma para o `.env` local).
+- Revise os pull requests do Dependabot: eles trazem as atualizações de segurança das suas dependências.

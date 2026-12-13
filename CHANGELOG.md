@@ -1,51 +1,51 @@
 # Changelog
 
-All notable changes to the template are recorded here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projects created from the template do not inherit this file (`npm run init` deletes it).
+Todas as mudanças relevantes do template são registradas aqui, seguindo o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Os projetos criados a partir do template não herdam este arquivo (o `npm run init` o apaga).
 
-## [Unreleased]
+## [Não lançado]
 
-### Added
+### Adicionado
 
-- Integration tests on a real PostgreSQL (`npm run test:integration`): the repository and the whole API of the example module, with a check that the migrations produce exactly `schema.prisma`. The run refuses a database whose name does not end with `_test`. CI runs them in an `integration` job (PostgreSQL service container) that must pass before the migrations and the deploy.
-- Structured JSON logs through `logger`, an access log line per request, and a request id: the API Gateway id on Lambda, a valid `x-request-id` from the caller, or a UUID. It is returned in the `x-request-id` header and carried to code without `req` by an `AsyncLocalStorage`.
-- `DB_POOL_MAX` (default 2) to limit the connections of each Lambda container, and a global API Gateway throttle (50 requests per second, burst 100) in `serverless.yml`.
-- A workflow that tests the `init` script (template repository only): it runs `npm run init` on a copy in both modes and checks that no template text or template-only file is left in the generated project, then runs `npm ci`, lint, type check and both test suites on it.
-- `npm run audit:prod` (`npm audit --omit=dev`), a rule in `CLAUDE.md` and in the definition of done to run it at the end of every task and report the differences from the known findings, and a pitfall that lists them: three in the Prisma CLI chain, which only a downgrade of `prisma` fixes. It does not gate the CI.
-- The OpenAPI document describes the `x-request-id` header on every shared error response and says in its description that every response carries it, and that the `429` of the API Gateway throttle comes from the gateway, before the API runs. A spec keeps both in place.
-- Documentation: six architecture decision records (`docs/adr/`), `docs/SERVERLESS.md` (cold starts, database connections, concurrency, limits, when not to use Lambda) and `docs/SECURITY.md` (limits of the API key, rotation, what to add before real data). The development guide gained the expand → migrate → contract strategy, how to roll back and how to protect `prd`.
+- Testes de integração em um PostgreSQL real (`npm run test:integration`): o repositório e a API inteira do módulo de exemplo, com uma verificação de que as migrations produzem exatamente o `schema.prisma`. A execução recusa um banco cujo nome não termine em `_test`. O CI os executa em um job `integration` (service container de PostgreSQL) que precisa passar antes das migrations e do deploy.
+- Logs JSON estruturados por meio do `logger`, uma linha de log de acesso por requisição e um request id: o id do API Gateway no Lambda, um `x-request-id` válido enviado pelo chamador, ou um UUID. Ele é devolvido no header `x-request-id` e levado até o código sem `req` por um `AsyncLocalStorage`.
+- `DB_POOL_MAX` (padrão 2) para limitar as conexões de cada container do Lambda, e um throttle global no API Gateway (50 requisições por segundo, burst de 100) no `serverless.yml`.
+- Um workflow que testa o script `init` (apenas no repositório do template): ele roda `npm run init` em uma cópia nos dois modos e confere que nenhum texto do template nem arquivo exclusivo dele restou no projeto gerado, depois roda `npm ci`, lint, checagem de tipos e as duas suítes de teste nele.
+- `npm run audit:prod` (`npm audit --omit=dev`), uma regra no `CLAUDE.md` e na definição de pronto para rodá-lo ao fim de toda tarefa e reportar as diferenças em relação aos achados conhecidos, e uma armadilha que os lista: três na cadeia da CLI do Prisma, que só um downgrade do `prisma` resolve. Ele não bloqueia o CI.
+- O documento OpenAPI descreve o header `x-request-id` em toda resposta de erro compartilhada e diz na sua descrição que toda resposta o traz, e que o `429` do throttle do API Gateway vem do gateway, antes de a API executar. Uma spec mantém os dois no lugar.
+- Documentação: seis architecture decision records (`docs/adr/`), `docs/SERVERLESS.md` (cold starts, conexões com o banco, concorrência, limites, quando não usar o Lambda) e `docs/SECURITY.md` (limites da API key, rotação, o que adicionar antes de usar dados reais). O guia de desenvolvimento ganhou a estratégia expand → migrate → contract, como fazer rollback e como proteger o `prd`.
 
-### Changed
+### Alterado
 
-- `config/env.ts` validates every variable with a Zod schema and stops the start with one message that lists all the problems. `API_KEY` must have at least 16 characters, `NODE_ENV` must be a known value and `DOCS_ENABLED` is a boolean.
-- `safeCompare` compares SHA-256 hashes, so it no longer returns early when the lengths differ and does not reveal the length of the key.
-- `errorHandler` and `prismaCall` log through `logger` with the request id instead of plain `console` lines.
-- The middlewares are ordered request id, access log, body parser, request context, so a request rejected by the body parser also has an id and a log line.
-- `tsconfig.json` no longer uses `moduleResolution: "Node"` and `baseUrl`, both deprecated in TypeScript 6 and removed in 7: it sets `module: "preserve"` (which implies the `bundler` resolution that esbuild and tsx already use) and writes the path aliases relative to the file (`"@shared/*": ["./src/shared/*"]`). The type check, the lint, both test suites, `tsx`, the local server and the esbuild bundle give the same result on TypeScript 5.9.3 and 6.0.3, so a project can upgrade TypeScript without touching the configuration.
-- ESLint and `@eslint/js` moved to version 10 (they must move together: `@eslint/js` 10 requires `eslint` 10 as a peer). Its new `preserve-caught-error` rule asks for the original error as the `cause` of one that is rethrown, which the integration setup now does.
-- `cross-spawn` moves from 7.0.6 to 7.1.2 in the lockfile, which fixes the advisory GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files; it is a transitive dependency, and the Lambda runs on Linux). Only the lockfile changed, made on Linux with `npm audit fix --omit=dev --package-lock-only`.
-- Dependency updates: `@asteasolutions/zod-to-openapi` 9 (type-only breaking change, not used by the code), `dotenv` 18, `esbuild` 0.28, `globals` 17 and `concurrently` 10. The major versions of Express, Serverless, TypeScript, `serverless-offline`, Vitest and `@types/node` are ignored on purpose.
+- O `config/env.ts` valida toda variável com um schema Zod e interrompe a inicialização com uma mensagem que lista todos os problemas. A `API_KEY` precisa ter pelo menos 16 caracteres, o `NODE_ENV` precisa ser um valor conhecido e o `DOCS_ENABLED` é um booleano.
+- O `safeCompare` compara hashes SHA-256, então não retorna mais cedo quando os comprimentos diferem e não revela o comprimento da chave.
+- O `errorHandler` e o `prismaCall` registram logs por meio do `logger` com o request id, em vez de linhas simples de `console`.
+- Os middlewares seguem a ordem request id, log de acesso, body parser, contexto da requisição, então uma requisição rejeitada pelo body parser também tem um id e uma linha de log.
+- O `tsconfig.json` não usa mais `moduleResolution: "Node"` e `baseUrl`, ambos obsoletos no TypeScript 6 e removidos no 7: ele define `module: "preserve"` (que implica a resolução `bundler` que o esbuild e o tsx já usam) e escreve os aliases de path relativos ao arquivo (`"@shared/*": ["./src/shared/*"]`). A checagem de tipos, o lint, as duas suítes de teste, o `tsx`, o servidor local e o bundle do esbuild dão o mesmo resultado no TypeScript 5.9.3 e 6.0.3, então um projeto pode atualizar o TypeScript sem tocar na configuração.
+- O ESLint e o `@eslint/js` passaram para a versão 10 (devem mudar juntos: o `@eslint/js` 10 exige o `eslint` 10 como peer). A nova regra `preserve-caught-error` pede o erro original como `cause` de um erro relançado, o que o setup de integração agora faz.
+- O `cross-spawn` passa de 7.0.6 para 7.1.2 no lockfile, o que corrige o advisory GHSA-ghv9-86vm-4v8m (injeção de comando no Windows ao executar arquivos batch; é uma dependência transitiva, e o Lambda roda no Linux). Só o lockfile mudou, feito no Linux com `npm audit fix --omit=dev --package-lock-only`.
+- Atualizações de dependências: `@asteasolutions/zod-to-openapi` 9 (breaking change apenas de tipos, não usada pelo código), `dotenv` 18, `esbuild` 0.28, `globals` 17 e `concurrently` 10. As versões major de Express, Serverless, TypeScript, `serverless-offline`, Vitest e `@types/node` são ignoradas de propósito.
 
-### Fixed
+### Corrigido
 
-- The log of a unique violation in `prismaCall` lacked the constraint: with the pg adapter of Prisma 7 the error carries the index name (`meta.driverAdapterError.cause.constraint.index`), not the columns. Both shapes are read now.
+- O log de uma violação de unicidade no `prismaCall` não trazia a constraint: com o adapter pg do Prisma 7, o erro traz o nome do índice (`meta.driverAdapterError.cause.constraint.index`), e não as colunas. Os dois formatos são lidos agora.
 
 ## [1.0.0] - 2026-11-20
 
-First release.
+Primeiro release.
 
-### Added
+### Adicionado
 
-- Express 4 API on AWS Lambda (`serverless-http`, Serverless Framework 3, esbuild) with a local server and Swagger UI.
-- Layered module structure (route → Zod validation → controller → use case → repository → Prisma) with dependency injection through tsyringe, and a reference `example` CRUD module with tests.
-- Prisma 7 on PostgreSQL with the `pg` adapter, `prismaCall` error translation and a first migration.
-- Static `x-api-key` authentication, a public `/health` route and a shared error model (`AppError`, body parser errors).
-- OpenAPI document written by hand and checked by tests against the Express routes, the Prisma model, the error bodies and the real request pipeline.
-- `npm run init`, a dependency-free script that names a new project and can remove the example module.
-- GitHub Actions pipeline (validate, migrate, deploy per environment through an AWS OIDC role).
-- `docker-compose.yml` with a local PostgreSQL that matches `.env.example`.
-- `npm run docs:openapi` to export the OpenAPI document, published as a static Swagger UI page on GitHub Pages.
-- Dependabot, CodeQL and a security policy.
-- `CLAUDE.md` and `docs/` with architecture, conventions, development guide and a domain skeleton.
+- API Express 4 no AWS Lambda (`serverless-http`, Serverless Framework 3, esbuild) com servidor local e Swagger UI.
+- Estrutura de módulos em camadas (rota → validação Zod → controller → use case → repositório → Prisma) com injeção de dependência por meio do tsyringe, e um módulo CRUD de referência `example` com testes.
+- Prisma 7 em PostgreSQL com o adapter `pg`, tradução de erros do `prismaCall` e uma primeira migration.
+- Autenticação estática por `x-api-key`, uma rota `/health` pública e um modelo de erro compartilhado (`AppError`, erros do body parser).
+- Documento OpenAPI escrito à mão e verificado por testes contra as rotas do Express, o modelo do Prisma, os corpos de erro e o pipeline real de requisições.
+- `npm run init`, um script sem dependências que dá nome a um projeto novo e pode remover o módulo de exemplo.
+- Pipeline do GitHub Actions (validate, migrate, deploy por environment por meio de uma role OIDC da AWS).
+- `docker-compose.yml` com um PostgreSQL local que corresponde ao `.env.example`.
+- `npm run docs:openapi` para exportar o documento OpenAPI, publicado como uma página estática de Swagger UI no GitHub Pages.
+- Dependabot, CodeQL e uma política de segurança.
+- `CLAUDE.md` e `docs/` com arquitetura, convenções, guia de desenvolvimento e um esqueleto de domínio.
 
-[Unreleased]: https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/compare/v1.0.0...HEAD
+[Não lançado]: https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/HenriqueVon/template-nodejs-express-lambda-prisma-api/releases/tag/v1.0.0

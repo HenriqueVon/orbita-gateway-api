@@ -1,24 +1,24 @@
-# 0001. Express with an explicit module structure, not NestJS
+# 0001. Express com uma estrutura de módulos explícita, e não NestJS
 
-- **Status:** Accepted
-- **Date:** 2026-11-23
+- **Status:** Aceito
+- **Data:** 2026-11-23
 
-## Context
+## Contexto
 
-The API runs on AWS Lambda, where the size of the bundle and the work done when the code loads add to the cold start. The team needs a structure that stays the same from one service to the next, and validation, dependency injection and documentation that a new developer can read in the code.
+A API roda no AWS Lambda, onde o tamanho do bundle e o trabalho feito quando o código carrega se somam ao cold start. O time precisa de uma estrutura que seja a mesma de um serviço para o outro, e de validação, injeção de dependência e documentação que uma pessoa nova consiga ler no código.
 
-## Decision
+## Decisão
 
-Use **Express 4** (wrapped by `serverless-http`) and put the structure in the code and in the rules instead of in a framework: modules ([ADR 0002](0002-modules-with-use-cases-and-repositories.md)), Zod at the HTTP edge, tsyringe for injection ([ADR 0005](0005-tsyringe-for-dependency-injection.md)), and documented conventions that the tests enforce where they can.
+Usar o **Express 4** (envolvido pelo `serverless-http`) e colocar a estrutura no código e nas regras, em vez de em um framework: módulos ([ADR 0002](0002-modules-with-use-cases-and-repositories.md)), Zod na borda HTTP, tsyringe para injeção ([ADR 0005](0005-tsyringe-for-dependency-injection.md)) e convenções documentadas que os testes fazem valer onde podem.
 
-## Alternatives considered
+## Alternativas consideradas
 
-- **NestJS.** It gives modules, injection, validation pipes and guards out of the box, but it is a larger framework to load on every cold start, it ties the code to its decorators and module system, and most of its structure would duplicate what `docs/CONVENTIONS.md` already states. It is the better choice for a large team that wants the framework to impose the structure.
-- **Fastify.** Lighter and faster than Express, with a good Lambda adapter. Express was kept for the size of its ecosystem and because the two services the template came from already used it; the application code is not tied to it, so a move stays possible.
-- **Hono.** Very small and built for runtimes like Lambda, but newer, with a smaller body of examples and middleware to draw on.
+- **NestJS.** Entrega módulos, injeção, validation pipes e guards prontos, mas é um framework maior para carregar a cada cold start, amarra o código aos seus decorators e ao seu sistema de módulos, e a maior parte da sua estrutura duplicaria o que o `docs/CONVENTIONS.md` já declara. É a melhor escolha para um time grande que quer que o framework imponha a estrutura.
+- **Fastify.** Mais leve e mais rápido que o Express, com um bom adapter para Lambda. O Express foi mantido pelo tamanho do seu ecossistema e porque os dois serviços de onde o template veio já o usavam; o código da aplicação não está preso a ele, então uma troca continua possível.
+- **Hono.** Muito pequeno e feito para runtimes como o Lambda, mas mais novo, com menos exemplos e middlewares disponíveis.
 
-## Consequences
+## Consequências
 
-- The bundle stays small and the code is plain Express, which most backend developers already know.
-- The structure is held up by conventions and tests, not by the framework: a module that ignores them still compiles. That is why the rules are written down and the OpenAPI specs fail when the code drifts.
-- Express 4 is the older line. `src/docs/openapi/__tests__/helpers.ts` reads its router internals to list the routes, so moving to Express 5 means rewriting that helper. The Dependabot configuration ignores the major version on purpose.
+- O bundle continua pequeno e o código é Express puro, que a maioria das pessoas de backend já conhece.
+- A estrutura é sustentada por convenções e testes, não pelo framework: um módulo que as ignore ainda compila. Por isso as regras estão escritas e as specs OpenAPI falham quando o código se desvia.
+- O Express 4 é a linha mais antiga. O `src/docs/openapi/__tests__/helpers.ts` lê os internos do seu router para listar as rotas, então migrar para o Express 5 significa reescrever esse helper. A configuração do Dependabot ignora a versão major de propósito.

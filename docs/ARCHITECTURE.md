@@ -1,35 +1,35 @@
-# My Service API Architecture
+# Arquitetura do My Service API
 
-How the system is built today. It answers *what the architecture is*; [DEVELOPMENT.md](DEVELOPMENT.md) answers *how to work in it* and [CONVENTIONS.md](CONVENTIONS.md) lists *the rules new code follows*. When this document and the code disagree, the code wins: report the mismatch.
+Como o sistema é construído hoje. Este documento responde *qual é a arquitetura*; o [DEVELOPMENT.md](DEVELOPMENT.md) responde *como trabalhar nela* e o [CONVENTIONS.md](CONVENTIONS.md) lista *as regras que o código novo segue*. Quando este documento e o código discordarem, o código vence: reporte a divergência.
 
-## 1. System Overview
+## 1. Visão geral do sistema
 
-A REST API that runs on AWS Lambda behind an API Gateway HTTP API.
+Uma API REST que roda no AWS Lambda atrás de uma HTTP API do API Gateway.
 
-| Concern | Choice |
+| Preocupação | Escolha |
 |---|---|
-| Language / runtime | TypeScript, Node.js 24 (`nodejs24.x` on Lambda) |
-| HTTP | Express 4, wrapped by `serverless-http` |
-| Validation | Zod 4 at the HTTP edge |
-| Dependency injection | tsyringe (constructor injection, decorators) |
-| Persistence | PostgreSQL through Prisma 7 with the `pg` driver adapter |
-| API documentation | OpenAPI 3 generated with `@asteasolutions/zod-to-openapi`, Swagger UI on the local server only |
-| Logging | One JSON object per line through `console`, with a request id (CloudWatch Logs on Lambda) |
-| Tests | Vitest, Supertest; unit tests with mocks, integration tests on PostgreSQL |
-| Packaging / deploy | Serverless Framework 3 + `serverless-esbuild`, GitHub Actions |
+| Linguagem / runtime | TypeScript, Node.js 24 (`nodejs24.x` no Lambda) |
+| HTTP | Express 4, envolvido pelo `serverless-http` |
+| Validação | Zod 4 na borda HTTP |
+| Injeção de dependência | tsyringe (injeção por construtor, decorators) |
+| Persistência | PostgreSQL por meio do Prisma 7 com o driver adapter `pg` |
+| Documentação da API | OpenAPI 3 gerado com `@asteasolutions/zod-to-openapi`, Swagger UI apenas no servidor local |
+| Logging | Um objeto JSON por linha por meio do `console`, com um request id (CloudWatch Logs no Lambda) |
+| Testes | Vitest, Supertest; testes unitários com mocks, testes de integração em PostgreSQL |
+| Empacotamento / deploy | Serverless Framework 3 + `serverless-esbuild`, GitHub Actions |
 
-The reasons for these choices and what they cost are in [adr/](adr/README.md); what changes on Lambda is in [SERVERLESS.md](SERVERLESS.md).
+Os motivos dessas escolhas e o que elas custam estão em [adr/](adr/README.md); o que muda no Lambda está em [SERVERLESS.md](SERVERLESS.md).
 
-Entry points:
+Pontos de entrada:
 
-| File | Purpose |
+| Arquivo | Finalidade |
 |---|---|
-| `src/handler.ts` | Lambda handler: `serverless(app)` |
-| `src/local.ts` | Local server (`npm run dev`): mounts `/docs` when enabled, then `app` |
-| `src/app.ts` | Express composition, shared by both |
-| `src/routes.ts` | Mounts every module router under `/v1/api` |
+| `src/handler.ts` | Handler do Lambda: `serverless(app)` |
+| `src/local.ts` | Servidor local (`npm run dev`): monta `/docs` quando habilitado, depois o `app` |
+| `src/app.ts` | Composição do Express, compartilhada pelos dois |
+| `src/routes.ts` | Monta o router de cada módulo em `/v1/api` |
 
-## 2. High-Level Architecture
+## 2. Arquitetura de alto nível
 
 ```
 HTTP request
@@ -44,18 +44,18 @@ apiKeyMiddleware ─► routes (/v1/api/...) ─► errorHandler
    validateRequest ─► controllerAdapter ─► Controller ─► UseCase ─► Repository ─► Prisma ─► PostgreSQL
 ```
 
-Each layer has one job:
+Cada camada tem uma única função:
 
-| Layer | Responsibility | Knows about |
+| Camada | Responsabilidade | Conhece |
 |---|---|---|
-| Route | Wires a path and method to a validation schema and a controller method | Express, Zod schemas, the controller class |
-| Controller | Reads the validated request, calls use cases, sets the HTTP status | Express `req`/`res`, use cases |
-| Use case | One business operation; enforces business rules; throws `AppError` subclasses | Repository interface (by token), DTOs, errors |
-| Repository | The only code that talks to the database | Prisma, DTOs |
+| Rota | Liga um path e um método a um schema de validação e a um método de controller | Express, schemas Zod, a classe do controller |
+| Controller | Lê a requisição validada, chama use cases, define o status HTTP | `req`/`res` do Express, use cases |
+| Use case | Uma operação de negócio; aplica as regras de negócio; lança subclasses de `AppError` | Interface do repositório (por token), DTOs, erros |
+| Repositório | O único código que fala com o banco de dados | Prisma, DTOs |
 
-## 3. Module Structure
+## 3. Estrutura de módulos
 
-Every resource is a self-contained module under `src/modules/<name>/`:
+Todo recurso é um módulo autocontido em `src/modules/<nome>/`:
 
 ```
 src/modules/<m>/
@@ -67,71 +67,71 @@ src/modules/<m>/
 └── __tests__/     <m>.routes.spec.ts  usecases/<operation>-<m>.usecase.spec.ts
 ```
 
-`src/modules/example` is the reference implementation of this structure. Shared code lives in `src/shared/`:
+O `src/modules/example` é a implementação de referência dessa estrutura. O código compartilhado fica em `src/shared/`:
 
-| Folder | Content |
+| Pasta | Conteúdo |
 |---|---|
-| `shared/container` | Repository registrations for tsyringe |
-| `shared/database/prisma` | `prismaCall`, the translation of Prisma errors |
-| `shared/dtos`, `shared/schemas` | List params, paginated response, `idParamsSchema`, error response schemas |
-| `shared/errors` | `AppError` and its subclasses |
-| `shared/http` | `controllerAdapter` and the middlewares |
-| `shared/logging` | `logger` (JSON lines) and the request context that carries the request id |
+| `shared/container` | Registros dos repositórios para o tsyringe |
+| `shared/database/prisma` | `prismaCall`, a tradução dos erros do Prisma |
+| `shared/dtos`, `shared/schemas` | Parâmetros de listagem, resposta paginada, `idParamsSchema`, schemas de resposta de erro |
+| `shared/errors` | `AppError` e suas subclasses |
+| `shared/http` | `controllerAdapter` e os middlewares |
+| `shared/logging` | `logger` (linhas JSON) e o contexto da requisição que carrega o request id |
 | `shared/security` | `safeCompare` |
-| `shared/types` | Express request type extensions |
+| `shared/types` | Extensões do tipo de request do Express |
 
-## 4. Request Lifecycle
+## 4. Ciclo de vida da requisição
 
-The order in `src/app.ts` is part of the contract:
+A ordem em `src/app.ts` faz parte do contrato:
 
-1. `requestIdMiddleware` gives the request an id (the API Gateway request id on Lambda, a valid `x-request-id` sent by the caller, or a new UUID) and returns it in the `x-request-id` response header, which the OpenAPI document describes (`requestIdHeader` in `docs/openapi/responses.ts`).
-2. `accessLogMiddleware` writes one `http_request` line when the response finishes: method, path (no query string), status and duration.
-3. `express.json()` parses the body. A malformed or oversized body raises an error that `errorHandler` turns into 400 or 413. Steps 1 and 2 come first so that these responses also have the id and a log line.
-4. `requestContainerMiddleware` creates the child DI container and starts the request context, which carries the request id through every `await` (it starts after the body parser because the parser continues from a stream event that would drop the context).
-5. `GET /health` answers without authentication.
-6. `apiKeyMiddleware` requires `x-api-key` for everything after it: 401 when missing, 403 when different from `API_KEY`.
-7. `routes` dispatches to the module router under `/v1/api`.
-8. In the router, `validateRequest` parses params, query and body with Zod and replaces them with the parsed values (400 with the issues on failure).
-9. `controllerAdapter` resolves the controller from the request container and calls the method; any error goes to `next`.
-10. `errorHandler` logs the error and answers `AppError` with its status and `{ message, code }`, and anything else with 500 `{ message: 'Internal server error' }`.
+1. O `requestIdMiddleware` dá um id à requisição (o request id do API Gateway no Lambda, um `x-request-id` válido enviado pelo chamador ou um novo UUID) e o devolve no header de resposta `x-request-id`, que o documento OpenAPI descreve (`requestIdHeader` em `docs/openapi/responses.ts`).
+2. O `accessLogMiddleware` escreve uma linha `http_request` quando a resposta termina: método, path (sem query string), status e duração.
+3. O `express.json()` faz o parse do body. Um body malformado ou grande demais gera um erro que o `errorHandler` transforma em 400 ou 413. Os passos 1 e 2 vêm antes para que essas respostas também tenham o id e uma linha de log.
+4. O `requestContainerMiddleware` cria o container de DI filho e inicia o contexto da requisição, que carrega o request id através de todo `await` (ele começa depois do body parser porque o parser continua a partir de um evento de stream que perderia o contexto).
+5. O `GET /health` responde sem autenticação.
+6. O `apiKeyMiddleware` exige `x-api-key` para tudo que vem depois dele: 401 quando ausente, 403 quando diferente de `API_KEY`.
+7. O `routes` despacha para o router do módulo em `/v1/api`.
+8. No router, o `validateRequest` faz o parse de params, query e body com o Zod e os substitui pelos valores parseados (400 com os problemas em caso de falha).
+9. O `controllerAdapter` resolve o controller a partir do container da requisição e chama o método; qualquer erro vai para o `next`.
+10. O `errorHandler` registra o erro em log e responde um `AppError` com o seu status e `{ message, code }`, e qualquer outra coisa com 500 `{ message: 'Internal server error' }`.
 
-## 5. Dependency Direction
+## 5. Direção das dependências
 
 ```
 routes ──► controller ──► use case ──► repository interface ◄── repository ──► Prisma
 ```
 
-- A use case depends on the *interface* of its repository, injected by token; it never imports Prisma or Express.
-- Only the repository implementation imports `prisma`.
-- Modules do not import each other. Relations between records exist only in the database schema.
-- DTOs are `z.infer` of the Zod schemas, so the HTTP schemas and the inner layers share their types by design.
+- Um use case depende da *interface* do seu repositório, injetada por token; ele nunca importa o Prisma nem o Express.
+- Só a implementação do repositório importa o `prisma`.
+- Os módulos não importam uns aos outros. As relações entre registros existem apenas no schema do banco de dados.
+- Os DTOs são o `z.infer` dos schemas Zod, então os schemas HTTP e as camadas internas compartilham seus tipos por design.
 
-## 6. Dependency Injection
+## 6. Injeção de dependência
 
-- Repositories are registered once as singletons in `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository)`.
-- Controllers and use cases are `@injectable()` and are **not** registered: tsyringe resolves them by class, as new (transient) instances for each resolve.
-- `controllerAdapter` resolves the controller from `req.container`, a child container created for each request. No registration uses a scoped lifecycle, so the child container does not make anything request-scoped: every request shares the repository singletons. Do not store request data in an injected class.
+- Os repositórios são registrados uma única vez como singletons em `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository)`.
+- Controllers e use cases são `@injectable()` e **não** são registrados: o tsyringe os resolve pela classe, como novas instâncias (transientes) a cada resolução.
+- O `controllerAdapter` resolve o controller a partir de `req.container`, um container filho criado para cada requisição. Nenhum registro usa um ciclo de vida com escopo, então o container filho não torna nada com escopo de requisição: toda requisição compartilha os singletons dos repositórios. Não guarde dados da requisição em uma classe injetada.
 
-## 7. Data and Persistence
+## 7. Dados e persistência
 
-- One Prisma client (`src/services/database/prisma/prisma.client.ts`) built with `@prisma/adapter-pg`, `DATABASE_URL` and a pool of at most `DB_POOL_MAX` connections (default 2); in non-production it is cached on `global` so that watch mode reuses it. The pool belongs to the process, so on Lambda the connections the database sees are the containers times `DB_POOL_MAX`: see [SERVERLESS.md](SERVERLESS.md#database-connections).
-- The schema is `src/services/database/prisma/schema.prisma`; migrations are in `migrations/` next to it. `prisma.config.ts` points the CLI at both.
-- Every model has `id` (cuid), `createdAt` and `updatedAt`. Tables are plural snake_case through `@@map`. Every table and column is described in [DATA-MODEL.md](DATA-MODEL.md).
-- Repositories wrap writes in `prismaCall`, which translates `P2002` (unique) and `P2003` (foreign key) to `ConflictError` (409) and `P2025` (record not found) to `NotFoundError` (404). Use cases therefore do not check that a record exists before an update or delete.
-- Lists are paginated with `limit` (default 20, at most 100) and `offset`, return `{ items, total }`, and have a total order (requested field, then `id`) so pages are stable.
-- The database user of the Lambda is a runtime concern; migrations run from the pipeline with `DIRECT_DATABASE_URL` (see [DEVELOPMENT.md §11](DEVELOPMENT.md#11-deployment)).
+- Um único client do Prisma (`src/services/database/prisma/prisma.client.ts`) construído com `@prisma/adapter-pg`, `DATABASE_URL` e um pool de no máximo `DB_POOL_MAX` conexões (padrão 2); fora de produção ele é cacheado em `global` para que o modo watch o reutilize. O pool pertence ao processo, então no Lambda as conexões que o banco enxerga são os containers vezes `DB_POOL_MAX`: veja [SERVERLESS.md](SERVERLESS.md#conexões-com-o-banco-de-dados).
+- O schema é o `src/services/database/prisma/schema.prisma`; as migrations ficam em `migrations/` ao lado dele. O `prisma.config.ts` aponta a CLI para os dois.
+- Todo model tem `id` (cuid), `createdAt` e `updatedAt`. As tabelas são snake_case no plural por meio de `@@map`. Toda tabela e coluna está descrita em [DATA-MODEL.md](DATA-MODEL.md).
+- Os repositórios envolvem as escritas em `prismaCall`, que traduz `P2002` (unique) e `P2003` (foreign key) para `ConflictError` (409) e `P2025` (registro não encontrado) para `NotFoundError` (404). Os use cases, portanto, não verificam se um registro existe antes de um update ou delete.
+- As listagens são paginadas com `limit` (padrão 20, no máximo 100) e `offset`, retornam `{ items, total }` e têm uma ordenação total (campo pedido, depois `id`) para que as páginas sejam estáveis.
+- O usuário de banco do Lambda é uma preocupação de runtime; as migrations rodam a partir do pipeline com `DIRECT_DATABASE_URL` (veja [DEVELOPMENT.md §11](DEVELOPMENT.md#11-deploy)).
 
-## 8. Validation and DTOs
+## 8. Validação e DTOs
 
-- `validateRequest({ params?, query?, body? })` is the only place that validates request input.
-- Create schemas end with `.strict()`; update schemas make every field optional, add `.strict()` and require at least one field.
-- List queries accept `limit`, `offset`, `orderBy` (a closed list of fields) and `orderDirection`.
-- The path `:id` is validated by `idParamsSchema` (a cuid).
-- Response schemas are written by hand, separate from the input schemas, and follow the Prisma model as serialized to JSON (dates as ISO strings, decimals as strings, optional columns as `.nullable()`).
+- O `validateRequest({ params?, query?, body? })` é o único lugar que valida a entrada da requisição.
+- Os schemas de criação terminam com `.strict()`; os schemas de atualização tornam todo campo opcional, adicionam `.strict()` e exigem pelo menos um campo.
+- As queries de listagem aceitam `limit`, `offset`, `orderBy` (uma lista fechada de campos) e `orderDirection`.
+- O `:id` do path é validado pelo `idParamsSchema` (um cuid).
+- Os schemas de resposta são escritos à mão, separados dos schemas de entrada, e seguem o model do Prisma serializado para JSON (datas como strings ISO, decimais como strings, colunas opcionais como `.nullable()`).
 
-## 9. Error Handling
+## 9. Tratamento de erros
 
-| Class | Status | `code` |
+| Classe | Status | `code` |
 |---|---|---|
 | `BadRequestError` | 400 | `BAD_REQUEST` |
 | `Unauthorized` | 401 | `UNAUTHORIZED` |
@@ -139,82 +139,82 @@ routes ──► controller ──► use case ──► repository interface �
 | `NotFoundError` | 404 | `NOT_FOUND` |
 | `ConflictError` | 409 | `CONFLICT` |
 | `PayloadTooLargeError` | 413 | `PAYLOAD_TOO_LARGE` |
-| any other error | 500 | none (`{ message: 'Internal server error' }`) |
+| qualquer outro erro | 500 | nenhum (`{ message: 'Internal server error' }`) |
 
-Request validation failures are answered by `validateRequest` itself with 400 `{ message: 'Invalid params|query|body', errors, issues }`. Expected failures are thrown from use cases (and from `prismaCall`); nothing else writes error bodies. `AppError` constructors for 400, 401 and 403 accept a custom `code`.
+As falhas de validação da requisição são respondidas pelo próprio `validateRequest` com 400 `{ message: 'Invalid params|query|body', errors, issues }`. As falhas esperadas são lançadas pelos use cases (e pelo `prismaCall`); nada mais escreve corpos de erro. Os construtores de `AppError` para 400, 401 e 403 aceitam um `code` personalizado.
 
-### Logging and the request id
+### Logging e o request id
 
-Everything that is logged goes through `logger` (`src/shared/logging/logger.ts`), which writes **one JSON object per line** with `console.info`, `console.warn` or `console.error`, so CloudWatch Logs and most log tools can filter by field. The lines the application writes:
+Tudo que é registrado em log passa pelo `logger` (`src/shared/logging/logger.ts`), que escreve **um objeto JSON por linha** com `console.info`, `console.warn` ou `console.error`, para que o CloudWatch Logs e a maioria das ferramentas de log consigam filtrar por campo. As linhas que a aplicação escreve:
 
-| `event` | Level | Written by | Fields besides `time`, `level`, `event` and `requestId` |
+| `event` | Nível | Escrito por | Campos além de `time`, `level`, `event` e `requestId` |
 |---|---|---|---|
-| `http_request` | info | `accessLogMiddleware`, when the response finishes | `method`, `path` (no query string), `status`, `durationMs` |
-| `app_error` | warn | `errorHandler`, for an `AppError` | `status`, `code`, `message`, `method`, `path` |
-| `unhandled_error` | error | `errorHandler`, for anything else (the response is 500) | `method`, `path`, `errorName`, `errorMessage`, `stack` |
-| `unique_constraint_violation` | warn | `prismaCall` | `model`, `constraint` (and `fields` when the driver gives them), never the values |
+| `http_request` | info | `accessLogMiddleware`, quando a resposta termina | `method`, `path` (sem query string), `status`, `durationMs` |
+| `app_error` | warn | `errorHandler`, para um `AppError` | `status`, `code`, `message`, `method`, `path` |
+| `unhandled_error` | error | `errorHandler`, para qualquer outra coisa (a resposta é 500) | `method`, `path`, `errorName`, `errorMessage`, `stack` |
+| `unique_constraint_violation` | warn | `prismaCall` | `model`, `constraint` (e `fields` quando o driver os informa), nunca os valores |
 
-The **request id** is set by `requestIdMiddleware` ([§4](#4-request-lifecycle)) and returned in the `x-request-id` header. It reaches code that has no `req` through an `AsyncLocalStorage` (`request-context.ts`): `logger` reads it, so `prismaCall` logs the id of the request that failed without receiving it. Two places pass it explicitly, because the context is not started yet or not reachable there: the access log (a `finish` listener) and `errorHandler` (a body parser error happens before the context starts).
+O **request id** é definido pelo `requestIdMiddleware` ([§4](#4-ciclo-de-vida-da-requisição)) e devolvido no header `x-request-id`. Ele chega ao código que não tem `req` por meio de um `AsyncLocalStorage` (`request-context.ts`): o `logger` o lê, então o `prismaCall` registra o id da requisição que falhou sem recebê-lo. Dois lugares o passam explicitamente, porque o contexto ainda não foi iniciado ou não é alcançável ali: o log de acesso (um listener de `finish`) e o `errorHandler` (um erro do body parser acontece antes de o contexto começar).
 
-Rules: use `logger`, never `console` directly; log events and fields, not sentences; never log a header, a body, a token, a key or a connection string.
+Regras: use o `logger`, nunca o `console` diretamente; registre eventos e campos, não frases; nunca registre um header, um body, um token, uma chave ou uma connection string.
 
-## 10. Security Boundary
+## 10. Fronteira de segurança
 
-- Authentication is a static API key: `x-api-key` compared with `API_KEY` using `safeCompare` (the SHA-256 of both sides through `crypto.timingSafeEqual`, so the length of the key is not revealed either). It identifies the calling application, not a user.
-- `GET /health` is public. Everything under `/v1/api` is protected, because the API key middleware is mounted before the routes.
-- The OpenAPI document declares the API key globally and no per-operation security; the OpenAPI tests fail if this stops matching the middleware chain.
-- Secrets live in environment variables read and validated through `src/config/env.ts` (the application does not start with an `API_KEY` shorter than 16 characters); they reach the Lambda through `serverless.yml` and the deploy workflow.
-- API Gateway throttles the whole API (`serverless.yml`) and answers `429` before the Lambda runs. That response is produced by AWS, so it is not in the OpenAPI document.
-- Adding per-user authentication (for example validating a bearer token against an identity service) is a change to the middleware chain in `app.ts` and to the security section of the OpenAPI document. Treat it as an architectural decision.
+- A autenticação é uma API key estática: o `x-api-key` é comparado com `API_KEY` usando o `safeCompare` (o SHA-256 dos dois lados por meio de `crypto.timingSafeEqual`, então o comprimento da chave também não é revelado). Ela identifica a aplicação chamadora, não um usuário.
+- O `GET /health` é público. Tudo sob `/v1/api` é protegido, porque o middleware de API key é montado antes das rotas.
+- O documento OpenAPI declara a API key globalmente e nenhuma segurança por operação; os testes do OpenAPI falham se isso deixar de corresponder à cadeia de middlewares.
+- Os segredos vivem em variáveis de ambiente lidas e validadas por meio do `src/config/env.ts` (a aplicação não inicia com uma `API_KEY` menor que 16 caracteres); eles chegam ao Lambda por meio do `serverless.yml` e do workflow de deploy.
+- O API Gateway limita toda a API (`serverless.yml`) e responde `429` antes de o Lambda executar. Essa resposta é produzida pela AWS, então não está no documento OpenAPI.
+- Adicionar autenticação por usuário (por exemplo, validar um bearer token contra um serviço de identidade) é uma mudança na cadeia de middlewares do `app.ts` e na seção de segurança do documento OpenAPI. Trate-a como uma decisão arquitetural.
 
-What this boundary does **not** give (no identity, one key for all callers, no rotation, no CORS or security headers, no per-caller limit) and what to add before real data is in [SECURITY.md](SECURITY.md).
+O que essa fronteira **não** garante (sem identidade, uma chave para todos os chamadores, sem rotação, sem CORS nem headers de segurança, sem limite por chamador) e o que adicionar antes de usar dados reais está em [SECURITY.md](SECURITY.md).
 
-## 11. OpenAPI and Testing
+## 11. OpenAPI e testes
 
-### OpenAPI documentation
+### Documentação OpenAPI
 
-- `src/docs/openapi/registry.ts` holds the registry and the security scheme; `responses.ts` registers the shared error responses (`responseRef`, `globalErrorResponses`); `tags.ts` lists the tags; `modules.ts` imports every `<m>.openapi.ts`; `document.ts` builds the document.
-- Each `<m>.openapi.ts` registers the module's input schemas and paths by hand. Nothing is derived from the Express routes.
-- `src/local.ts` mounts the docs router on an outer server, before the API key middleware, and only when `NODE_ENV !== 'production'` and `DOCS_ENABLED=true`. The Lambda bundle never contains the docs.
+- O `src/docs/openapi/registry.ts` guarda o registry e o security scheme; o `responses.ts` registra as respostas de erro compartilhadas (`responseRef`, `globalErrorResponses`); o `tags.ts` lista as tags; o `modules.ts` importa cada `<m>.openapi.ts`; o `document.ts` constrói o documento.
+- Cada `<m>.openapi.ts` registra à mão os schemas de entrada e os paths do módulo. Nada é derivado das rotas do Express.
+- O `src/local.ts` monta o router de docs em um servidor externo, antes do middleware de API key, e apenas quando `NODE_ENV !== 'production'` e `DOCS_ENABLED=true`. O bundle do Lambda nunca contém a documentação.
 
-### Testing architecture
+### Arquitetura de testes
 
-| Kind | Where | What it proves |
+| Tipo | Onde | O que prova |
 |---|---|---|
-| Use case spec | `modules/<m>/__tests__/usecases/` | Business rules, with a hand-written repository mock; no container, no database |
-| Route spec | `modules/<m>/__tests__/<m>.routes.spec.ts` | Validation and wiring, with `controllerAdapter` mocked |
-| App spec | `src/__tests__/app.spec.ts` | Order of the global middlewares, the request id and what the logs contain |
-| Shared code specs | `shared/**/__tests__/`, `config/__tests__/` | Middlewares, logger and request context, `safeCompare`, `prismaCall`, environment validation |
-| **Integration specs** | `modules/<m>/__tests__/*.integration.spec.ts` | The repository and the whole API against a real PostgreSQL: constraints, column limits, ordering, pagination, concurrent writes and the Prisma errors `prismaCall` translates |
-| OpenAPI document spec | `docs/openapi/__tests__/openapi-document.spec.ts` | Documented routes = Express routes; status codes; global errors; unique/foreign-key 409s; tags and components; response schemas = Prisma model |
-| OpenAPI contract spec | `docs/openapi/__tests__/openapi-contract.spec.ts` | Each documented example goes through the real route, validation, controller and use case with a mocked repository, and must match the documented status, example and schema |
-| OpenAPI errors spec | `docs/openapi/__tests__/openapi-errors.spec.ts` | The documented error bodies match what the middlewares produce |
+| Spec de use case | `modules/<m>/__tests__/usecases/` | Regras de negócio, com um mock de repositório escrito à mão; sem container, sem banco de dados |
+| Spec de rota | `modules/<m>/__tests__/<m>.routes.spec.ts` | Validação e ligações, com o `controllerAdapter` mockado |
+| Spec do app | `src/__tests__/app.spec.ts` | Ordem dos middlewares globais, o request id e o que os logs contêm |
+| Specs de código compartilhado | `shared/**/__tests__/`, `config/__tests__/` | Middlewares, logger e contexto da requisição, `safeCompare`, `prismaCall`, validação do ambiente |
+| **Specs de integração** | `modules/<m>/__tests__/*.integration.spec.ts` | O repositório e a API inteira contra um PostgreSQL real: constraints, limites de coluna, ordenação, paginação, escritas concorrentes e os erros do Prisma que o `prismaCall` traduz |
+| Spec do documento OpenAPI | `docs/openapi/__tests__/openapi-document.spec.ts` | Rotas documentadas = rotas do Express; status codes; erros globais; 409 de unique/foreign key; tags e components; schemas de resposta = model do Prisma |
+| Spec de contrato OpenAPI | `docs/openapi/__tests__/openapi-contract.spec.ts` | Cada exemplo documentado passa pela rota, validação, controller e use case reais com um repositório mockado, e deve corresponder ao status, ao exemplo e ao schema documentados |
+| Spec de erros OpenAPI | `docs/openapi/__tests__/openapi-errors.spec.ts` | Os corpos de erro documentados correspondem ao que os middlewares produzem |
 
-The **unit suite** (`npm run test:run`) never touches a database: repositories are mocked, so it runs anywhere in seconds. `src/test/setup.ts` loads `reflect-metadata` and sets test values for `DATABASE_URL` and `API_KEY`.
+A **suíte unitária** (`npm run test:run`) nunca toca um banco de dados: os repositórios são mockados, então ela roda em qualquer lugar em segundos. O `src/test/setup.ts` carrega o `reflect-metadata` e define valores de teste para `DATABASE_URL` e `API_KEY`.
 
-The **integration suite** (`npm run test:integration`, configured by `vitest.integration.config.ts`) covers what mocks cannot:
+A **suíte de integração** (`npm run test:integration`, configurada pelo `vitest.integration.config.ts`) cobre o que os mocks não conseguem:
 
-- Before the specs, `src/test/integration/global-setup.ts` applies the committed migrations to the test database and checks that they produce **exactly** the schema of `schema.prisma` (`prisma migrate diff --exit-code`): a schema change without its migration fails the run.
-- The database is `TEST_DATABASE_URL`, and the run **refuses any name that does not end with `_test`**, because each spec empties every table first (`resetDatabase`). Locally it is the `my_service_api_test` database of `docker-compose.yml`; in CI it is a PostgreSQL service container of the `integration` job, which must pass before the migrations and the deploy.
-- The specs run one file at a time, because they share the database.
+- Antes das specs, o `src/test/integration/global-setup.ts` aplica as migrations commitadas ao banco de teste e confere que elas produzem **exatamente** o schema do `schema.prisma` (`prisma migrate diff --exit-code`): uma mudança de schema sem a sua migration faz a execução falhar.
+- O banco é o `TEST_DATABASE_URL`, e a execução **recusa qualquer nome que não termine em `_test`**, porque cada spec esvazia todas as tabelas primeiro (`resetDatabase`). Localmente é o banco `my_service_api_test` do `docker-compose.yml`; no CI é um service container de PostgreSQL do job `integration`, que precisa passar antes das migrations e do deploy.
+- As specs rodam um arquivo por vez, porque compartilham o banco.
 
-The integration tests already found something the mocks could not: with the pg adapter of Prisma 7 a unique violation reports the constraint name, not the columns, so the first version of the log in `prismaCall` was missing them.
+Os testes de integração já encontraram algo que os mocks não conseguiam: com o adapter pg do Prisma 7, uma violação de unicidade informa o nome da constraint, e não as colunas, então a primeira versão do log no `prismaCall` não as trazia.
 
-## 12. Known Architectural Inconsistencies
+## 12. Inconsistências arquiteturais conhecidas
 
-None recorded yet. Record here, with the file and the reason, anything in the code that breaks the rules of this document and must not be copied, and list it in [CONVENTIONS.md §17](CONVENTIONS.md#17-code-that-should-not-be-copied).
+Nenhuma registrada ainda. Registre aqui, com o arquivo e o motivo, qualquer coisa no código que quebre as regras deste documento e não deva ser copiada, e liste-a em [CONVENTIONS.md §17](CONVENTIONS.md#17-código-que-não-deve-ser-copiado).
 
-## 13. Adding a New Module — Architectural Checklist
+## 13. Adicionando um novo módulo — checklist arquitetural
 
-- [ ] The module is a folder under `src/modules/` with the structure of [§3](#3-module-structure) and imports no other module.
-- [ ] The use cases depend only on the repository interface and its token; only the repository imports `prisma`.
-- [ ] Writes go through `prismaCall`; every unique column has a pre-check in `create` and `update`.
-- [ ] The repository is registered in `src/shared/container/index.ts`.
-- [ ] The router is mounted in `src/routes.ts` (a more specific path before its prefix).
-- [ ] The OpenAPI file is imported in `src/docs/openapi/modules.ts` and the tag is in `tags.ts`.
-- [ ] The module is added to the `modules` table of `openapi-contract.spec.ts`.
-- [ ] The model, its migration and its response schema exist and match.
-- [ ] The repository has an integration spec (constraints, ordering, errors) and the API has one for its flow.
-- [ ] Lint, type check, the unit suite and the integration suite pass.
+- [ ] O módulo é uma pasta em `src/modules/` com a estrutura da [§3](#3-estrutura-de-módulos) e não importa nenhum outro módulo.
+- [ ] Os use cases dependem apenas da interface do repositório e do seu token; só o repositório importa o `prisma`.
+- [ ] As escritas passam pelo `prismaCall`; toda coluna unique tem uma pré-verificação em `create` e `update`.
+- [ ] O repositório está registrado em `src/shared/container/index.ts`.
+- [ ] O router está montado em `src/routes.ts` (um path mais específico antes do seu prefixo).
+- [ ] O arquivo OpenAPI está importado em `src/docs/openapi/modules.ts` e a tag está em `tags.ts`.
+- [ ] O módulo está adicionado à tabela `modules` do `openapi-contract.spec.ts`.
+- [ ] O model, a sua migration e o seu schema de resposta existem e correspondem.
+- [ ] O repositório tem uma spec de integração (constraints, ordenação, erros) e a API tem uma para o seu fluxo.
+- [ ] Lint, checagem de tipos, a suíte unitária e a suíte de integração passam.
 
-Step by step: [DEVELOPMENT.md §4](DEVELOPMENT.md#4-how-to-add-a-new-module).
+Passo a passo: [DEVELOPMENT.md §4](DEVELOPMENT.md#4-como-adicionar-um-novo-módulo).

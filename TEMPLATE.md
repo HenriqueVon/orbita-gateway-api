@@ -1,117 +1,117 @@
 # Template: nodejs-express-lambda-prisma-api
 
-Base for REST APIs that run on AWS Lambda: **Node.js 24 · TypeScript · Express 4 · Zod · tsyringe · Prisma 7 (PostgreSQL) · Vitest · Serverless Framework**.
+Base para APIs REST que rodam no AWS Lambda: **Node.js 24 · TypeScript · Express 4 · Zod · tsyringe · Prisma 7 (PostgreSQL) · Vitest · Serverless Framework**.
 
-It was extracted from two services of the same author, one business API and one identity service, which share the same structure, and it keeps what both have in common. This file is for people who **use or evolve the template**. `npm run init` deletes it, so it never reaches a project.
+Ele foi extraído de dois serviços do mesmo autor, uma API de negócio e um serviço de identidade, que compartilham a mesma estrutura, e mantém o que os dois têm em comum. Este arquivo é para quem **usa ou evolui o template**. O `npm run init` o apaga, então ele nunca chega a um projeto.
 
-## Create a project
+## Criar um projeto
 
-Two ways to get a copy: on GitHub, **Use this template** on the template repository (it copies the files without history); or copy this folder by hand. Then:
+Há duas formas de obter uma cópia: no GitHub, **Use this template** no repositório do template (copia os arquivos sem o histórico); ou copiar esta pasta à mão. Depois:
 
-1. Copy this folder to the new repository location (do not copy `node_modules` or `.git`). Skip this step when you used **Use this template**.
-2. In the copy, run:
+1. Copie esta pasta para o local do novo repositório (não copie `node_modules` nem `.git`). Pule este passo se você usou **Use this template**.
+2. Na cópia, rode:
 
    ```bash
    npm run init -- --name orders-api
    ```
 
-   | Option | Effect |
+   | Opção | Efeito |
    |---|---|
-   | `--name <name>` | Required. kebab-case, at most 38 characters (AWS role and bucket name limits). Replaces the package name, the Serverless service, the deployment bucket and role names, the health payload and the database names in `.env.example`. |
-   | `--title "<Title>"` | Title used in the OpenAPI document. Default: derived from the name (`orders-api` → `Orders API`). |
-   | `--remove-example` | Deletes the reference `example` module, its migration and every registration of it. |
+   | `--name <name>` | Obrigatória. kebab-case, no máximo 38 caracteres (limites de nome de role e bucket da AWS). Substitui o nome do pacote, o serviço do Serverless, os nomes do bucket e da role de deploy, o payload de health e os nomes dos bancos em `.env.example`. |
+   | `--title "<Title>"` | Título usado no documento OpenAPI. Padrão: derivado do nome (`orders-api` → `Orders API`). |
+   | `--remove-example` | Apaga o módulo de referência `example`, sua migration e todos os registros dele. |
 
-   `init` also creates `.env` from `.env.example` with a random `API_KEY` (the key is never printed), removes this file and the `init` script, and deletes itself. It needs no `npm install` first.
-3. Follow the "Next steps" it prints: `docker compose up -d` (or set `DATABASE_URL` and `SHADOW_DATABASE_URL` for your own PostgreSQL), `npm install`, `npm run prisma:generate`, `npm run prisma:migrate:dev`, `npm run dev`.
-4. Edit the one-line description in `README.md`, fill `docs/DOMAIN.md`, then `git init` and make the first commit.
-5. Create the `develop` branch: `CLAUDE.md` and the workflow assume `develop` and `main`, and **Use this template** copies only the default branch.
-6. Before the first deploy, create the `dev` and `prd` environments in GitHub (variables and secrets: [docs/DEVELOPMENT.md §11](docs/DEVELOPMENT.md#11-deployment)).
+   O `init` também cria o `.env` a partir de `.env.example` com uma `API_KEY` aleatória (a chave nunca é impressa), remove este arquivo e o script `init`, e apaga a si mesmo. Não precisa de `npm install` antes.
+3. Siga os "Next steps" que ele imprime: `docker compose up -d` (ou defina `DATABASE_URL` e `SHADOW_DATABASE_URL` para o seu próprio PostgreSQL), `npm install`, `npm run prisma:generate`, `npm run prisma:migrate:dev`, `npm run dev`.
+4. Edite a descrição de uma linha no `README.md`, preencha `docs/DOMAIN.md`, depois rode `git init` e faça o primeiro commit.
+5. Crie a branch `develop`: o `CLAUDE.md` e o workflow presumem `develop` e `main`, e **Use this template** copia apenas a branch padrão.
+6. Antes do primeiro deploy, crie os environments `dev` e `prd` no GitHub (variáveis e secrets: [docs/DEVELOPMENT.md §11](docs/DEVELOPMENT.md#11-deploy)).
 
-## What is included
+## O que está incluído
 
-| Area | Content |
+| Área | Conteúdo |
 |---|---|
-| Runtime | Express app wrapped by `serverless-http` (`handler.ts`), local server with Swagger UI (`local.ts`), `serverless.yml` (HTTP API, `nodejs24.x`, esbuild bundle, `sa-east-1`) |
-| Request pipeline | request id (API Gateway id on Lambda, `x-request-id` header) → JSON access log → body parser → DI child container and request context → `/health` (public) → API key → routes → error handler |
-| Configuration | `config/env.ts` validates every variable with Zod and stops the start with one clear message; a small, configurable database pool (`DB_POOL_MAX`) for Lambda |
-| Observability | `logger` writes one JSON line per event with the request id (carried by an `AsyncLocalStorage` to code that has no `req`); the id is returned in `x-request-id` |
-| Layers | route → `validateRequest` (Zod) → controller → use case → repository → Prisma, with the rules in [docs/CONVENTIONS.md](docs/CONVENTIONS.md) |
-| Errors | `AppError` subclasses, `prismaCall` (Prisma `P2002`/`P2003`/`P2025` → 409/409/404), body parser errors → 400/413 |
-| OpenAPI | zod-to-openapi registry, shared error responses, Swagger UI on the local server only |
-| Tests | Vitest. **Unit suite** (use cases, routes, middlewares, logger, environment, OpenAPI specs that compare the document with the Express routes, the Prisma model, the error bodies and the real pipeline) and an **integration suite** on PostgreSQL (repositories and the whole API; it applies the migrations and fails if they differ from `schema.prisma`; it refuses a database whose name does not end with `_test`) |
-| Database | Prisma 7 with the `pg` adapter, one migration for the example module, and `docker-compose.yml` with a local PostgreSQL (and the shadow database) that matches `.env.example` |
-| CI/CD | `validate` + `integration` (PostgreSQL service container) → `migrate` → `deploy` per environment (GitHub Actions + AWS OIDC role), a global API Gateway throttle, and Dependabot (weekly, grouped; major upgrades of Express and Serverless are ignored on purpose) |
-| OpenAPI export | `npm run docs:openapi` writes the document as JSON |
-| Docs and AI | `CLAUDE.md` and `docs/` with architecture, conventions, development guide, a domain skeleton, a data model reference with a spec that keeps it complete (`docs/DATA-MODEL.md`), six decision records (`docs/adr/`), the trade-offs of running on Lambda (`docs/SERVERLESS.md`) and the limits of the API key (`docs/SECURITY.md`) |
-| Example | `src/modules/example`: a complete CRUD with tests and OpenAPI, to copy when adding a module |
+| Runtime | App Express envolvido pelo `serverless-http` (`handler.ts`), servidor local com Swagger UI (`local.ts`), `serverless.yml` (HTTP API, `nodejs24.x`, bundle esbuild, `sa-east-1`) |
+| Pipeline de requisição | request id (id do API Gateway no Lambda, header `x-request-id`) → log de acesso em JSON → body parser → container de DI filho e contexto da requisição → `/health` (público) → API key → rotas → error handler |
+| Configuração | `config/env.ts` valida toda variável com Zod e interrompe a inicialização com uma mensagem clara; um pool de banco pequeno e configurável (`DB_POOL_MAX`) para o Lambda |
+| Observabilidade | o `logger` escreve uma linha JSON por evento com o request id (levado por um `AsyncLocalStorage` até o código que não tem `req`); o id é devolvido em `x-request-id` |
+| Camadas | rota → `validateRequest` (Zod) → controller → use case → repositório → Prisma, com as regras em [docs/CONVENTIONS.md](docs/CONVENTIONS.md) |
+| Erros | subclasses de `AppError`, `prismaCall` (Prisma `P2002`/`P2003`/`P2025` → 409/409/404), erros do body parser → 400/413 |
+| OpenAPI | registry do zod-to-openapi, respostas de erro compartilhadas, Swagger UI só no servidor local |
+| Testes | Vitest. **Suíte unitária** (use cases, rotas, middlewares, logger, ambiente, specs OpenAPI que comparam o documento com as rotas do Express, o modelo do Prisma, os corpos de erro e o pipeline real) e uma **suíte de integração** em PostgreSQL (repositórios e a API inteira; aplica as migrations e falha se elas diferirem de `schema.prisma`; recusa um banco cujo nome não termine em `_test`) |
+| Banco de dados | Prisma 7 com o adapter `pg`, uma migration para o módulo de exemplo e `docker-compose.yml` com um PostgreSQL local (e o banco shadow) que corresponde ao `.env.example` |
+| CI/CD | `validate` + `integration` (service container de PostgreSQL) → `migrate` → `deploy` por environment (GitHub Actions + role OIDC da AWS), um throttle global no API Gateway e o Dependabot (semanal, agrupado; upgrades major de Express e Serverless são ignorados de propósito) |
+| Exportação OpenAPI | `npm run docs:openapi` escreve o documento em JSON |
+| Docs e IA | `CLAUDE.md` e `docs/` com arquitetura, convenções, guia de desenvolvimento, um esqueleto de domínio, uma referência do modelo de dados com uma spec que a mantém completa (`docs/DATA-MODEL.md`), seis decision records (`docs/adr/`), os trade-offs de rodar no Lambda (`docs/SERVERLESS.md`) e os limites da API key (`docs/SECURITY.md`) |
+| Exemplo | `src/modules/example`: um CRUD completo com testes e OpenAPI, para copiar ao adicionar um módulo |
 
-## Only in the template repository
+## Apenas no repositório do template
 
-These files describe or showcase the template, so `npm run init` deletes them and a project never inherits them:
+Estes arquivos descrevem ou exibem o template, então o `npm run init` os apaga e um projeto nunca os herda:
 
-| File | Purpose | One-time setup on GitHub |
+| Arquivo | Finalidade | Configuração única no GitHub |
 |---|---|---|
-| `TEMPLATE.md`, `CHANGELOG.md`, `SECURITY.md` | The guide, the release history and the security policy of the template | Settings → Security → enable **Private vulnerability reporting** (the policy points to it) |
-| `.github/workflows/docs.yml`, `.github/pages/` | Publishes the OpenAPI document as a static Swagger UI page (GitHub Pages) | Settings → Pages → Source: **GitHub Actions** |
-| `.github/workflows/codeql.yml` | CodeQL code scanning, free on public repositories only (private ones need GitHub Advanced Security) | none (it runs on push and weekly) |
-| `.github/workflows/template-init.yml` | Tests the template **as a generator**: it runs `npm run init` on a copy, in both modes (with and without the example), checks that no name, marker or template-only file is left, and runs `npm ci`, lint, type check and both test suites on the generated project (the integration tests on a PostgreSQL service container) | none |
+| `TEMPLATE.md`, `CHANGELOG.md`, `SECURITY.md` | O guia, o histórico de versões e a política de segurança do template | Settings → Security → habilite **Private vulnerability reporting** (a política aponta para ele) |
+| `.github/workflows/docs.yml`, `.github/pages/` | Publica o documento OpenAPI como uma página estática de Swagger UI (GitHub Pages) | Settings → Pages → Source: **GitHub Actions** |
+| `.github/workflows/codeql.yml` | Code scanning com CodeQL, gratuito apenas em repositórios públicos (os privados precisam do GitHub Advanced Security) | nenhuma (roda a cada push e semanalmente) |
+| `.github/workflows/template-init.yml` | Testa o template **como gerador**: roda `npm run init` em uma cópia, nos dois modos (com e sem o exemplo), confere que nenhum nome, marcador ou arquivo exclusivo do template restou, e roda `npm ci`, lint, checagem de tipos e as duas suítes de teste no projeto gerado (os testes de integração em um service container de PostgreSQL) | nenhuma |
 
-The block of `README.md` between `<!-- @template:only:start -->` and `<!-- @template:only:end -->` (the showcase) goes away too. The Pages site loads Swagger UI from `unpkg.com` at a pinned version; bump `swagger-ui-dist` in `.github/pages/index.html` when you update it.
+O bloco do `README.md` entre `<!-- @template:only:start -->` e `<!-- @template:only:end -->` (a vitrine) também some. O site do Pages carrega o Swagger UI de `unpkg.com` em uma versão fixa; atualize `swagger-ui-dist` em `.github/pages/index.html` quando atualizar.
 
-To release: add the changes under `[Unreleased]` in `CHANGELOG.md`, move them to a new version, then create the GitHub release with the tag `vX.Y.Z`.
+Para lançar uma versão: adicione as mudanças em `[Não lançado]` no `CHANGELOG.md`, mova-as para uma nova versão e crie o release no GitHub com a tag `vX.Y.Z`.
 
-## Decisions behind the template
+## Decisões por trás do template
 
-These were chosen when the template was created. Change them in the template, not in each project.
+Elas foram tomadas quando o template foi criado. Mude-as no template, não em cada projeto.
 
-1. **Reference module.** A complete `example` CRUD is included and can be removed with `--remove-example`. A living module keeps the documented pattern executable and tested.
-2. **Customization.** A dependency-free `init` script, not a manual find/replace and not a generator CLI.
-3. **Authentication.** Only the static `x-api-key` check. Projects that sit behind an identity service add a bearer-token middleware themselves.
-4. **`/health` is public.** In the business API it required the API key and a bearer token, which breaks load balancer and uptime checks. In the identity service it was already public.
-5. **Migrations use `DIRECT_DATABASE_URL`** (from the identity service): a connection pooler such as PgBouncer can break the Prisma schema engine. A project without a pooler sets both secrets to the same value.
-6. **Env access** goes through `config/env.ts` everywhere, including `prisma.client.ts` (the business API read `process.env` there). The file validates the variables with a Zod schema, so a wrong value fails at start. Test values for the required variables live in `src/test/setup.ts`.
-7. **Logs are JSON lines written with `console`**, not a logging library. It costs no dependency and no cold start, and CloudWatch can filter by field. Pino or AWS Lambda Powertools are reasonable upgrades when a project needs sampling, child loggers or tracing; `logger` is the only place to change.
-8. **The database pool is small by default** (`DB_POOL_MAX=2`) and API Gateway throttles the API (50 requests per second, burst 100). Both are starting points for a Lambda that shares a database with other containers; [docs/SERVERLESS.md](docs/SERVERLESS.md) explains the arithmetic. Change them per project.
-9. **Integration tests use the same PostgreSQL as development** (Docker Compose locally, a service container in CI), not Testcontainers: no extra dependency and no access to the Docker socket from the tests, at the price of a database that must be started first. The unit suite stays free of any database.
-10. **Two things the mocks did not show.** The first integration run found that, with the pg adapter of Prisma 7, a unique violation reports the constraint name (`meta.driverAdapterError.cause.constraint.index`), not the columns that the inherited code looked for, so `prismaCall` logged an incomplete line; it now reads both shapes. And `safeCompare`, inherited from both services, returned early when the lengths differed; it now compares SHA-256 hashes.
+1. **Módulo de referência.** Um CRUD `example` completo está incluído e pode ser removido com `--remove-example`. Um módulo vivo mantém o padrão documentado executável e testado.
+2. **Personalização.** Um script `init` sem dependências, e não um find/replace manual nem uma CLI geradora.
+3. **Autenticação.** Apenas a checagem estática de `x-api-key`. Projetos que ficam atrás de um serviço de identidade adicionam eles mesmos um middleware de bearer token.
+4. **`/health` é público.** Na API de negócio ele exigia a API key e um bearer token, o que quebra as checagens de load balancer e de uptime. No serviço de identidade ele já era público.
+5. **As migrations usam `DIRECT_DATABASE_URL`** (vindo do serviço de identidade): um connection pooler como o PgBouncer pode quebrar o schema engine do Prisma. Um projeto sem pooler define os dois secrets com o mesmo valor.
+6. **O acesso às variáveis de ambiente** passa por `config/env.ts` em todo lugar, inclusive em `prisma.client.ts` (a API de negócio lia `process.env` ali). O arquivo valida as variáveis com um schema Zod, então um valor errado falha na inicialização. Os valores de teste das variáveis obrigatórias ficam em `src/test/setup.ts`.
+7. **Os logs são linhas JSON escritas com `console`**, não uma biblioteca de logging. Não custa dependência nem cold start, e o CloudWatch consegue filtrar por campo. Pino ou o AWS Lambda Powertools são upgrades razoáveis quando um projeto precisar de sampling, child loggers ou tracing; o `logger` é o único lugar a mudar.
+8. **O pool de banco é pequeno por padrão** (`DB_POOL_MAX=2`) e o API Gateway limita a API (50 requisições por segundo, burst de 100). Ambos são pontos de partida para um Lambda que divide um banco com outros containers; o [docs/SERVERLESS.md](docs/SERVERLESS.md) explica a conta. Mude-os por projeto.
+9. **Os testes de integração usam o mesmo PostgreSQL do desenvolvimento** (Docker Compose localmente, um service container no CI), não Testcontainers: sem dependência extra e sem acesso dos testes ao socket do Docker, ao preço de um banco que precisa ser iniciado antes. A suíte unitária continua livre de qualquer banco.
+10. **Duas coisas que os mocks não mostraram.** A primeira execução de integração descobriu que, com o adapter pg do Prisma 7, uma violação de unicidade informa o nome da constraint (`meta.driverAdapterError.cause.constraint.index`), e não as colunas que o código herdado procurava, então o `prismaCall` registrava uma linha incompleta; agora ele lê os dois formatos. E o `safeCompare`, herdado dos dois serviços, retornava cedo quando os comprimentos diferiam; agora ele compara hashes SHA-256.
 
-## What was left out on purpose
+## O que ficou de fora de propósito
 
-- Everything domain-specific: the financial modules of the business API, the identity-service modules (users, sessions, social login, MFA), jobs and scripts.
-- Bearer-token authentication and the `UpstreamAuthError`/`TooManyRequestsError` types. Add them with the feature that needs them.
-- Bulk delete/pay endpoints and their `Resources*Error` types (they exist in the business API only).
-- The repository `exists()` method, which every repository of the business API declares and none uses.
-- A logging library, JWT or RBAC, per-caller rate limits, CORS and security headers. They are extensions for a project that needs them; [docs/SECURITY.md](docs/SECURITY.md) lists what the template does not give.
-- Collapsing the per-request DI child container. It is unused today (nothing is request-scoped) and documented as such in [ADR 0005](docs/adr/0005-tsyringe-for-dependency-injection.md); removing it is a small simplification for a project that is sure it will never need one.
+- Tudo que é específico de domínio: os módulos financeiros da API de negócio, os módulos do serviço de identidade (usuários, sessões, login social, MFA), jobs e scripts.
+- Autenticação por bearer token e os tipos `UpstreamAuthError`/`TooManyRequestsError`. Adicione-os junto com a funcionalidade que precisar deles.
+- Endpoints de exclusão/pagamento em lote e seus tipos `Resources*Error` (existem apenas na API de negócio).
+- O método `exists()` do repositório, que todo repositório da API de negócio declara e nenhum usa.
+- Uma biblioteca de logging, JWT ou RBAC, rate limits por chamador, CORS e headers de segurança. São extensões para um projeto que precise delas; o [docs/SECURITY.md](docs/SECURITY.md) lista o que o template não entrega.
+- Eliminar o container de DI filho por requisição. Hoje ele não é usado (nada tem escopo de requisição) e está documentado assim no [ADR 0005](docs/adr/0005-tsyringe-for-dependency-injection.md); removê-lo é uma pequena simplificação para um projeto que tenha certeza de que nunca precisará de um.
 
-## Differences from the source repositories (fixed while extracting)
+## Diferenças em relação aos repositórios de origem (corrigidas na extração)
 
-| Source issue | In the template |
+| Problema na origem | No template |
 |---|---|
-| The npm package `crypto` in `dependencies` (a deprecated stub; Node has `crypto` built in) | Removed |
-| `typescript-eslint` in `dependencies`, plus redundant `@typescript-eslint/*` packages | Only `typescript-eslint`, in `devDependencies` |
-| `eslint.config.mjs` imports `globals` and `@eslint/js`, which were not declared | Declared in `devDependencies` |
-| CI ran `npm run test` (watch mode) | CI runs `npm run test:run` |
-| `findMany` without a total order in four repositories of the business API | Ordered by `createdAt` (or the requested field) plus `id` |
-| Coerced `limit`/`offset` documented as `number \| null` | `.openapi({ type: 'integer', ... })` |
-| Mixed CRLF/LF line endings | `.gitattributes` forces LF |
-| A stray `undefined/temp` folder and personal-project README text in the business API | Not carried over |
-| `tsconfig.json` with `moduleResolution: "Node"` and `baseUrl`, which TypeScript 6 reports as errors (removed in 7) | `module: "preserve"` and relative `paths`; checked on TypeScript 5.9.3 and 6.0.3. Adding `ignoreDeprecations` instead is not enough: TypeScript 6 also checks `import 'dotenv/config'`, which the old resolution cannot find |
+| O pacote npm `crypto` em `dependencies` (um stub obsoleto; o Node já tem `crypto` embutido) | Removido |
+| `typescript-eslint` em `dependencies`, mais pacotes `@typescript-eslint/*` redundantes | Apenas `typescript-eslint`, em `devDependencies` |
+| `eslint.config.mjs` importa `globals` e `@eslint/js`, que não estavam declarados | Declarados em `devDependencies` |
+| O CI rodava `npm run test` (modo watch) | O CI roda `npm run test:run` |
+| `findMany` sem ordenação total em quatro repositórios da API de negócio | Ordenado por `createdAt` (ou pelo campo pedido) mais `id` |
+| `limit`/`offset` com coerção documentados como `number \| null` | `.openapi({ type: 'integer', ... })` |
+| Finais de linha CRLF/LF misturados | `.gitattributes` força LF |
+| Uma pasta solta `undefined/temp` e texto de README de projeto pessoal na API de negócio | Não foram trazidos |
+| `tsconfig.json` com `moduleResolution: "Node"` e `baseUrl`, que o TypeScript 6 reporta como erros (removidos no 7) | `module: "preserve"` e `paths` relativos; verificado no TypeScript 5.9.3 e 6.0.3. Adicionar `ignoreDeprecations` em vez disso não basta: o TypeScript 6 também verifica `import 'dotenv/config'`, que a resolução antiga não encontra |
 
-## Known items inherited from the source repositories
+## Itens conhecidos herdados dos repositórios de origem
 
-- **Serverless Framework v3** is end of life. `serverless package` prints `provider.runtime must be equal to one of the allowed values` for `nodejs24.x` (a validation warning only: both source repositories deploy this way), and its dependency tree brings deprecated packages (`aws-sdk` v2, old `glob`). Upgrading to v4 changes licensing and login rules, so it is a decision to take on its own.
-- **Express 4** is kept to match both repositories. `openapi/__tests__/helpers.ts` reads Express 4 router internals to list the routes; moving to Express 5 means rewriting that helper.
-- Prisma `provider = "prisma-client-js"` (the 7.x default generator) with `@prisma/client` imports, as in both repositories.
-- **Three `npm audit` findings in the Prisma CLI chain** (`effect` → `@prisma/config` → `prisma`) that only a downgrade of `prisma` fixes. They are not in the Lambda bundle, so `npm run audit:prod` reports them and the CI does not gate on it ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#14-common-pitfalls), pitfall 24). Anything else it reports is new. Re-check after each Prisma release: when one fixes the chain, remove the known finding.
+- O **Serverless Framework v3** chegou ao fim da vida. O `serverless package` imprime `provider.runtime must be equal to one of the allowed values` para `nodejs24.x` (apenas um aviso de validação: os dois repositórios de origem fazem deploy assim), e a árvore de dependências traz pacotes obsoletos (`aws-sdk` v2, `glob` antigo). Migrar para a v4 muda as regras de licenciamento e de login, então é uma decisão a tomar à parte.
+- O **Express 4** foi mantido para acompanhar os dois repositórios. O `openapi/__tests__/helpers.ts` lê internos do router do Express 4 para listar as rotas; migrar para o Express 5 significa reescrever esse helper.
+- O `provider = "prisma-client-js"` do Prisma (o gerador padrão da 7.x) com imports de `@prisma/client`, como nos dois repositórios.
+- **Três achados do `npm audit` na cadeia da CLI do Prisma** (`effect` → `@prisma/config` → `prisma`) que só um downgrade do `prisma` resolve. Eles não estão no bundle do Lambda, então o `npm run audit:prod` os reporta e o CI não bloqueia por isso ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#14-armadilhas-comuns), armadilha 24). Qualquer outra coisa que ele reportar é nova. Reverifique após cada release do Prisma: quando uma corrigir a cadeia, remova o achado conhecido.
 
-## Evolve the template
+## Evoluir o template
 
-- On GitHub the repository is marked as a **template repository** (Settings → General). The migrate and deploy jobs of `deploy.yml` skip it through `!github.event.repository.is_template`, so only `validate` and `integration` run there (checked on the push of 2026-12-01: both passed and the four migrate and deploy jobs were skipped).
-- Keep it **runnable**, and keep what it **generates** runnable: the `Test the init script` workflow does this on every push and pull request (it runs `init` in both modes and the checks of the generated project). To reproduce it locally, copy the folder somewhere else, run `npm run init -- --name x-api` (and again with `--remove-example`), then `npm ci`, `npm run prisma:generate`, `npm run lint`, `npm run check:ts` and `npm run test:run`; do it on Linux, like the CI (see the note about the lockfile below).
-- A spec you add must also pass in the project generated **without** the example module, where the OpenAPI document has no operations: no paths, no shared responses and no schemas, so `document.components` can be missing. Read it with a fallback, and require content only when `Object.keys(document.paths).length > 0`, as the integrity spec does. Looking for leftover names in the generated project does not catch this, its tests do: run both modes with the tests before you push.
-- When you add a file that only makes sense in the template, add it to `TEMPLATE_ONLY` in `scripts/init.mjs` **and** to the list of the workflow above, or a project will inherit it and the workflow will fail.
-- Marker comments let `init` customize files. `// @template:example:start` … `// @template:example:end` wrap every line that registers the example module (and `<!-- @template:only:start/end -->` wraps text that only the template needs). When you add a registration of the example somewhere, wrap it in these markers.
-- Placeholders are real values: `my-service-api`, `My Service API` and `my_service_api`. Do not use them for anything else, because `init` replaces every occurrence.
-- Improvements found in a project (a better middleware, a convention) are ported to the template by hand, with the checks above. Projects do not sync automatically from the template.
-- `package-lock.json` is committed so that `npm ci` works in the first CI run. Regenerate it **on Linux** when you change a dependency (a lockfile made on Windows can lack optional packages of other platforms and break `npm ci` on the CI): see [docs/DEVELOPMENT.md §14](docs/DEVELOPMENT.md#14-common-pitfalls), pitfall 23. Dependabot runs on Linux, so its pull requests are safe.
+- No GitHub, o repositório está marcado como **template repository** (Settings → General). Os jobs de migrate e deploy do `deploy.yml` o ignoram por meio de `!github.event.repository.is_template`, então só `validate` e `integration` rodam ali (verificado no push de 2026-12-01: ambos passaram e os quatro jobs de migrate e deploy foram pulados).
+- Mantenha-o **executável**, e mantenha executável o que ele **gera**: o workflow `Test the init script` faz isso a cada push e pull request (roda o `init` nos dois modos e as verificações do projeto gerado). Para reproduzir localmente, copie a pasta para outro lugar, rode `npm run init -- --name x-api` (e de novo com `--remove-example`), depois `npm ci`, `npm run prisma:generate`, `npm run lint`, `npm run check:ts` e `npm run test:run`; faça isso no Linux, como o CI (veja a nota sobre o lockfile abaixo).
+- Uma spec que você adicionar também precisa passar no projeto gerado **sem** o módulo de exemplo, onde o documento OpenAPI não tem operações: sem paths, sem respostas compartilhadas e sem schemas, então `document.components` pode estar ausente. Leia-o com um fallback e exija conteúdo apenas quando `Object.keys(document.paths).length > 0`, como a spec de integridade faz. Procurar nomes que sobraram no projeto gerado não pega isso, mas os testes dele pegam: rode os dois modos com os testes antes de fazer push.
+- Ao adicionar um arquivo que só faz sentido no template, inclua-o em `TEMPLATE_ONLY` em `scripts/init.mjs` **e** na lista do workflow acima, ou um projeto o herdará e o workflow falhará.
+- Comentários marcadores permitem que o `init` personalize arquivos. `// @template:example:start` … `// @template:example:end` envolvem toda linha que registra o módulo de exemplo (e `<!-- @template:only:start/end -->` envolve o texto de que só o template precisa). Ao adicionar um registro do exemplo em algum lugar, envolva-o nesses marcadores.
+- Os placeholders são valores reais: `my-service-api`, `My Service API` e `my_service_api`. Não os use para mais nada, porque o `init` substitui toda ocorrência.
+- Melhorias descobertas em um projeto (um middleware melhor, uma convenção) são portadas para o template à mão, com as verificações acima. Os projetos não sincronizam automaticamente com o template.
+- O `package-lock.json` é commitado para que o `npm ci` funcione na primeira execução do CI. Regenere-o **no Linux** ao mudar uma dependência (um lockfile feito no Windows pode não ter pacotes opcionais de outras plataformas e quebrar o `npm ci` no CI): veja [docs/DEVELOPMENT.md §14](docs/DEVELOPMENT.md#14-armadilhas-comuns), armadilha 23. O Dependabot roda no Linux, então os pull requests dele são seguros.

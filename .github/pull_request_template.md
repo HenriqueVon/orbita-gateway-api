@@ -1,62 +1,62 @@
-## 📌 Summary
+## 📌 Resumo
 
-<!-- Briefly describe the purpose of this pull request -->
-<!-- Example: Introduces Prisma ORM and creates the base Ledger table -->
+<!-- Descreva brevemente o objetivo deste pull request -->
+<!-- Exemplo: Introduz o Prisma ORM e cria a tabela base Ledger -->
 
 ---
 
-## ✨ Changes
+## ✨ Mudanças
 
-<!-- List the main changes introduced by this PR -->
+<!-- Liste as principais mudanças introduzidas por este PR -->
 - 
 - 
 - 
 
-<!-- Example:
-- Add Prisma ORM configuration
-- Create Ledger model and initial migration
-- Configure environment variables for database connections
+<!-- Exemplo:
+- Adiciona a configuração do Prisma ORM
+- Cria o model Ledger e a migration inicial
+- Configura as variáveis de ambiente das conexões com o banco
 -->
 
 ---
 
-## 🧪 How to test
+## 🧪 Como testar
 
-<!-- Provide clear steps to test this change locally -->
+<!-- Dê passos claros para testar esta mudança localmente -->
 1. 
 2. 
 3. 
 
-<!-- Example:
-1. Run `npm install`
-2. Configure `.env` with DATABASE_URL and SHADOW_DATABASE_URL
-3. Run `npm run prisma:migrate:dev -- --name init`
-4. Start the app with `npm run dev`
+<!-- Exemplo:
+1. Rode `npm install`
+2. Configure o `.env` com DATABASE_URL e SHADOW_DATABASE_URL
+3. Rode `npm run prisma:migrate:dev -- --name init`
+4. Inicie a aplicação com `npm run dev`
 -->
 
 ---
 
 ## ⚠️ Breaking changes
 
-<!-- Does this PR introduce breaking changes? -->
-- [ ] Yes
-- [ ] No
+<!-- Este PR introduz breaking changes? -->
+- [ ] Sim
+- [ ] Não
 
-<!-- If yes, explain the impact and migration steps -->
+<!-- Se sim, explique o impacto e os passos de migração -->
 
 ---
 
 ## 🔍 Checklist
 
-- [ ] Code builds successfully
-- [ ] Lint passes
-- [ ] Unit and integration tests pass (`npm run test:run`, `npm run test:integration`)
-- [ ] Prisma migrations applied (if applicable); a destructive change is split into expand / migrate / contract
-- [ ] Environment variables updated/documented (if applicable)
-- [ ] No sensitive data committed
+- [ ] O código compila com sucesso
+- [ ] O lint passa
+- [ ] Os testes unitários e de integração passam (`npm run test:run`, `npm run test:integration`)
+- [ ] Migrations do Prisma aplicadas (se aplicável); uma mudança destrutiva é dividida em expand / migrate / contract
+- [ ] Variáveis de ambiente atualizadas/documentadas (se aplicável)
+- [ ] Nenhum dado sensível commitado
 
 ---
 
-## 📝 Notes
+## 📝 Notas
 
-<!-- Additional context, technical decisions, trade-offs, or TODOs -->
+<!-- Contexto adicional, decisões técnicas, trade-offs ou TODOs -->

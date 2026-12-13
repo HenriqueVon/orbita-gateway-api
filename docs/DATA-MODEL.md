@@ -1,26 +1,26 @@
-# Data Model
+# Modelo de dados
 
-Every table, column, constraint and enum of the database, as the code has them today. The schema is [`schema.prisma`](../src/services/database/prisma/schema.prisma) and the migrations are next to it; this document is the reading version. For what the tables mean, see [DOMAIN.md](DOMAIN.md).
+Toda tabela, coluna, constraint e enum do banco de dados, como o código os tem hoje. O schema é o [`schema.prisma`](../src/services/database/prisma/schema.prisma) e as migrations ficam ao lado dele; este documento é a versão de leitura. Para o que as tabelas significam, veja [DOMAIN.md](DOMAIN.md).
 
-[`docs-coverage.spec.ts`](../src/__tests__/docs-coverage.spec.ts) fails when a model, a column or an enum value is missing here. What each row says is reviewed by hand, so update this file in the same change as `schema.prisma` and its migration.
+O [`docs-coverage.spec.ts`](../src/__tests__/docs-coverage.spec.ts) falha quando um model, uma coluna ou um valor de enum está ausente aqui. O que cada linha diz é revisado à mão, então atualize este arquivo na mesma mudança do `schema.prisma` e da sua migration.
 
-## Conventions
+## Convenções
 
-- Database: PostgreSQL.
-- Tables are plural snake_case (`@@map`) and multi-word columns are snake_case (`@map`).
-- Every table has `id` (cuid), `created_at` and `updated_at`.
-- A "Null" of `yes` means the column accepts `NULL`.
+- Banco de dados: PostgreSQL.
+- As tabelas são snake_case no plural (`@@map`) e as colunas com mais de uma palavra são snake_case (`@map`).
+- Toda tabela tem `id` (cuid), `created_at` e `updated_at`.
+- Um "Null" igual a `yes` significa que a coluna aceita `NULL`.
 
-## How to describe a model
+## Como descrever um model
 
-For each model, add a section with the heading ``### `<Model>` (`<table>`)`` and one row per column in the form ``| `<field>` | `<column>` | ...``, followed by its constraints, indexes and foreign keys (with their `ON DELETE` and `ON UPDATE`). A CHECK constraint that only the migration declares goes in the same list. For each enum, add a row to the table below with every value in backticks.
+Para cada model, adicione uma seção com o título ``### `<Model>` (`<table>`)`` e uma linha por coluna no formato ``| `<field>` | `<column>` | ...``, seguida das suas constraints, índices e chaves estrangeiras (com seus `ON DELETE` e `ON UPDATE`). Uma constraint CHECK que só a migration declara entra na mesma lista. Para cada enum, adicione uma linha à tabela abaixo com todos os valores entre crases.
 
 ## Enums
 
 | Enum | Values | Used by |
 | --- | --- | --- |
 
-## Tables
+## Tabelas
 
 <!-- @template:example:start -->
 ### `Example` (`examples`)

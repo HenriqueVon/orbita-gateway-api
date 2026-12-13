@@ -1,155 +1,155 @@
-# My Service API — Claude Instructions
+# My Service API — Instruções para o Claude
 
-How to operate in this repository. The detailed rules live in `docs/`; this file does not repeat them.
+Como operar neste repositório. As regras detalhadas ficam em `docs/`; este arquivo não as repete.
 
-## 1. Read Before Changing Code
+## 1. Leia antes de mudar o código
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the system is built today, including known inconsistencies.
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): how to work here, with commands, step-by-step guides and pitfalls.
-- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): the rules new code must follow (MUST / SHOULD / AVOID).
-- [docs/DOMAIN.md](docs/DOMAIN.md): business concepts and rules of this service.
-- [docs/DATA-MODEL.md](docs/DATA-MODEL.md): every table, column, constraint and enum, as they are today.
-- [docs/SECURITY.md](docs/SECURITY.md), [docs/SERVERLESS.md](docs/SERVERLESS.md) and [docs/adr/](docs/adr/README.md): security limits, Lambda trade-offs and the decisions behind the foundations. Read them before changing authentication, the database connection, the logging or the deployment.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): como o sistema é construído hoje, incluindo inconsistências conhecidas.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): como trabalhar aqui, com comandos, guias passo a passo e armadilhas.
+- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): as regras que o código novo deve seguir (MUST / SHOULD / AVOID).
+- [docs/DOMAIN.md](docs/DOMAIN.md): conceitos e regras de negócio deste serviço.
+- [docs/DATA-MODEL.md](docs/DATA-MODEL.md): toda tabela, coluna, constraint e enum, como são hoje.
+- [docs/SECURITY.md](docs/SECURITY.md), [docs/SERVERLESS.md](docs/SERVERLESS.md) e [docs/adr/](docs/adr/README.md): limites de segurança, trade-offs do Lambda e as decisões por trás das fundações. Leia-os antes de mudar a autenticação, a conexão com o banco, o logging ou o deploy.
 
-Read the sections relevant to the task before editing.
+Leia as seções relevantes para a tarefa antes de editar.
 
-## 2. Source of Truth
+## 2. Fonte da verdade
 
-- **Committed code is the source of truth.** Infer architecture, patterns and conventions from `HEAD`.
-- Uncommitted local changes are not official architecture. Do not copy them, document them or treat them as patterns. Consider them only when the user explicitly asks.
-- If the local branch is behind or diverged from its remote, report it before making changes. Do not pull, merge, rebase or switch to the remote state unless the user explicitly asks.
-- When the docs and the code disagree, the code wins. Report the mismatch.
-- A documented architectural decision may intentionally describe a target rule not yet implemented. Do not silently treat it as current runtime behavior.
+- **O código commitado é a fonte da verdade.** Infira arquitetura, padrões e convenções a partir do `HEAD`.
+- Mudanças locais não commitadas não são arquitetura oficial. Não as copie, não as documente e não as trate como padrão. Considere-as apenas quando o usuário pedir explicitamente.
+- Se a branch local estiver atrás do remoto ou divergir dele, avise antes de fazer mudanças. Não faça pull, merge, rebase nem mude para o estado do remoto, a menos que o usuário peça explicitamente.
+- Quando a documentação e o código discordarem, o código vence. Reporte a divergência.
+- Uma decisão arquitetural documentada pode descrever, de propósito, uma regra-alvo ainda não implementada. Não a trate silenciosamente como comportamento atual de runtime.
 
-## 3. Change Discipline
+## 3. Disciplina de mudança
 
-- Make minimal, focused changes that do only what the task asks.
-- Do not refactor, rename or "improve" code outside the scope.
-- Do not change HTTP contracts (paths, status codes, request/response shapes) unless the task requires it.
-- Do not change business rules implicitly. Any behavior change must be stated in the summary.
-- Do not introduce new abstractions, helpers or dependencies without a demonstrated need.
-- Do not copy known bugs or exceptions as patterns: [CONVENTIONS.md §17](docs/CONVENTIONS.md#17-code-that-should-not-be-copied), [ARCHITECTURE.md §12](docs/ARCHITECTURE.md#12-known-architectural-inconsistencies).
-- Write boring, readable code for the next human developer. Prefer simple, established designs (standard OOP, composition, well-known patterns) over clever or highly abstract solutions.
-- Do not introduce architectural patterns (DDD, CQRS, event sourcing, Hexagonal, extra Clean Architecture layers, custom frameworks) for architectural purity. Details: [CONVENTIONS.md §2 — Design and Readability](docs/CONVENTIONS.md#design-and-readability).
+- Faça mudanças mínimas e focadas, que façam só o que a tarefa pede.
+- Não refatore, renomeie nem "melhore" código fora do escopo.
+- Não mude contratos HTTP (paths, status codes, formatos de request/response), a menos que a tarefa exija.
+- Não mude regras de negócio de forma implícita. Toda mudança de comportamento deve constar no resumo.
+- Não introduza novas abstrações, helpers ou dependências sem necessidade demonstrada.
+- Não copie bugs ou exceções conhecidos como padrão: [CONVENTIONS.md §17](docs/CONVENTIONS.md#17-código-que-não-deve-ser-copiado), [ARCHITECTURE.md §12](docs/ARCHITECTURE.md#12-inconsistências-arquiteturais-conhecidas).
+- Escreva código simples e legível para a próxima pessoa desenvolvedora. Prefira designs simples e consagrados (OOP padrão, composição, padrões conhecidos) a soluções espertas ou muito abstratas.
+- Não introduza padrões arquiteturais (DDD, CQRS, event sourcing, Hexagonal, camadas extras de Clean Architecture, frameworks próprios) por pureza arquitetural. Detalhes: [CONVENTIONS.md §2 — Design e legibilidade](docs/CONVENTIONS.md#design-e-legibilidade).
 
-## 4. Architecture Guardrails
+## 4. Guardrails de arquitetura
 
-Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Detalhes: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-- Flow: route → `validateRequest` (Zod) → controller → use case → repository → Prisma.
-- Controllers contain no business logic; they call use cases and set the status.
-- Use cases never access Prisma; they depend on the module's repository interface through its token.
-- Only repository implementations access the database.
-- Modules never import other modules unless there is an explicit architectural decision.
-- Dependency injection follows the documented tsyringe pattern. Do not rely on request-scoped instances.
-- Zod validates the HTTP edge.
-- Cross-record data integrity rules must follow the documented architecture and approved decisions. Do not assume they belong in database constraints or application code when the approach is still undecided.
+- Fluxo: rota → `validateRequest` (Zod) → controller → use case → repositório → Prisma.
+- Controllers não contêm lógica de negócio; chamam use cases e definem o status.
+- Use cases nunca acessam o Prisma; dependem da interface de repositório do módulo por meio do seu token.
+- Só as implementações de repositório acessam o banco de dados.
+- Módulos nunca importam outros módulos, a menos que haja uma decisão arquitetural explícita.
+- A injeção de dependência segue o padrão documentado do tsyringe. Não dependa de instâncias com escopo de requisição.
+- O Zod valida a borda HTTP.
+- Regras de integridade de dados entre registros devem seguir a arquitetura documentada e as decisões aprovadas. Não presuma que pertencem a constraints do banco ou ao código da aplicação quando a abordagem ainda não foi decidida.
 
-## 5. Conventions
+## 5. Convenções
 
-Follow [docs/CONVENTIONS.md](docs/CONVENTIONS.md):
+Siga [docs/CONVENTIONS.md](docs/CONVENTIONS.md):
 
-- **MUST**: always respect.
-- **SHOULD**: follow unless there is a justified exception. State the justification.
-- **AVOID**: never reproduce in new code, even if existing code does it.
+- **MUST**: respeite sempre.
+- **SHOULD**: siga, a menos que haja uma exceção justificada. Declare a justificativa.
+- **AVOID**: nunca reproduza em código novo, mesmo que o código existente o faça.
 
-## 6. OpenAPI / HTTP Contracts
+## 6. OpenAPI / contratos HTTP
 
-- Any contract change (route, schema, status code, error) must update the corresponding OpenAPI contract and response schema when applicable, following the documented OpenAPI architecture.
-- Documented status codes must match what the runtime returns. Do not document aspirational behavior.
-- Request, response and error schemas stay aligned with the code. Error bodies use the shared responses.
-- Security in the document must reflect the real middleware chain.
-- Do not trust existing documentation blindly; verify against the code.
-- The OpenAPI specs (`src/docs/openapi/__tests__/`) must pass.
+- Toda mudança de contrato (rota, schema, status code, erro) deve atualizar o contrato OpenAPI e o schema de resposta correspondentes, quando aplicável, seguindo a arquitetura OpenAPI documentada.
+- Os status codes documentados devem corresponder ao que o runtime retorna. Não documente comportamento aspiracional.
+- Os schemas de request, response e erro permanecem alinhados com o código. Os corpos de erro usam as respostas compartilhadas.
+- A segurança no documento deve refletir a cadeia real de middlewares.
+- Não confie cegamente na documentação existente; verifique contra o código.
+- As specs OpenAPI (`src/docs/openapi/__tests__/`) devem passar.
 
-## 7. Database / Prisma
+## 7. Banco de dados / Prisma
 
-- Every `schema.prisma` change ships with a new migration; then run `npm run prisma:generate`.
-- Never edit a migration folder that already exists; create a new one.
-- When a schema change requires a migration, prepare the migration artifacts without applying them to a user database whenever the tooling allows it. If generating the migration requires writing to a shadow, local or develop database, ask for approval first.
-- **Ask before any database write, local or develop.** This covers applying migrations (`prisma:migrate:dev`, `prisma migrate deploy`, `db push`), seeds and SQL `INSERT`/`UPDATE`/`DELETE`. First show the migration or SQL to be executed and the target database (never the credentials), then wait for explicit approval so the user can review it.
-- Never write to the production database. The user applies production changes.
-- Read-only queries: state the query and the target database before running them.
-- Check the impact on constraints, relations and referential actions, and on existing data. Provide diagnostic queries when a constraint could fail.
-- Integrity changes need tests, and a change to a repository, a constraint or a migration needs an integration test (`*.integration.spec.ts`, run against PostgreSQL). Unit tests mock the repositories and cannot show how the database behaves.
-- The integration tests write to a disposable database whose name ends with `_test` (`TEST_DATABASE_URL`), and refuse any other. Running `npm run test:integration` against it does not need approval; every other database write still does.
+- Toda mudança em `schema.prisma` vem com uma nova migration; depois rode `npm run prisma:generate`.
+- Nunca edite uma pasta de migration que já existe; crie uma nova.
+- Quando uma mudança de schema exigir uma migration, prepare os artefatos da migration sem aplicá-los a um banco do usuário sempre que a ferramenta permitir. Se gerar a migration exigir escrita em um banco shadow, local ou de develop, peça aprovação antes.
+- **Pergunte antes de qualquer escrita no banco, local ou de develop.** Isso cobre a aplicação de migrations (`prisma:migrate:dev`, `prisma migrate deploy`, `db push`), seeds e `INSERT`/`UPDATE`/`DELETE` em SQL. Primeiro mostre a migration ou o SQL a executar e o banco de destino (nunca as credenciais), depois espere aprovação explícita para que o usuário possa revisar.
+- Nunca escreva no banco de produção. O usuário aplica as mudanças de produção.
+- Consultas somente leitura: informe a consulta e o banco de destino antes de executá-las.
+- Verifique o impacto em constraints, relações e ações referenciais, e nos dados existentes. Forneça consultas de diagnóstico quando uma constraint puder falhar.
+- Mudanças de integridade precisam de testes, e uma mudança em repositório, constraint ou migration precisa de um teste de integração (`*.integration.spec.ts`, executado contra o PostgreSQL). Testes unitários mockam os repositórios e não mostram como o banco se comporta.
+- Os testes de integração escrevem em um banco descartável cujo nome termina em `_test` (`TEST_DATABASE_URL`), e recusam qualquer outro. Rodar `npm run test:integration` contra ele não precisa de aprovação; toda outra escrita em banco continua precisando.
 
-## 8. Tests and Verification
+## 8. Testes e verificação
 
-Before reporting a change as done, run and report each step:
+Antes de reportar uma mudança como concluída, execute e reporte cada passo:
 
-1. `npm run lint`: 0 errors, no new warnings.
+1. `npm run lint`: 0 erros, sem novos warnings.
 2. `npm run check:ts`.
-3. Related tests: `npm run test:run -- <path>`.
-4. Full suite: `npm run test:run`, when the change is not trivially isolated.
-5. `npm run test:integration` when the change touches a repository, the schema, a migration or the request pipeline (needs `docker compose up -d`); if the database is not available, say that the integration tests were not run.
-6. `git diff` / `git status`: only intended files changed; no stray files.
-7. No debug code (`console.log`, commented code); no known exception copied. Log through `logger`, never with `console`, and never log a header, a body, a key or a connection string.
-8. `npm run audit:prod`, at the end of every task: new advisories appear without any change here. Compare the output with the known findings ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#14-common-pitfalls), pitfall 24) and report the differences; do not block on them. When `package.json` or `package-lock.json` changed, say so in the report.
+3. Testes relacionados: `npm run test:run -- <path>`.
+4. Suíte completa: `npm run test:run`, quando a mudança não for trivialmente isolada.
+5. `npm run test:integration` quando a mudança tocar um repositório, o schema, uma migration ou o pipeline de requisições (precisa de `docker compose up -d`); se o banco não estiver disponível, diga que os testes de integração não foram executados.
+6. `git diff` / `git status`: só os arquivos pretendidos mudaram; sem arquivos perdidos.
+7. Sem código de debug (`console.log`, código comentado); nenhuma exceção conhecida copiada. Registre logs por meio do `logger`, nunca com `console`, e nunca registre um header, um body, uma chave ou uma connection string.
+8. `npm run audit:prod`, ao fim de toda tarefa: novos avisos aparecem sem qualquer mudança aqui. Compare a saída com os achados conhecidos ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#14-armadilhas-comuns), armadilha 24) e reporte as diferenças; não bloqueie por elas. Quando `package.json` ou `package-lock.json` mudarem, diga isso no relatório.
 
-Use only the scripts in `package.json`. `npm run test` starts watch mode; use `test:run`. Never run the `deploy:*`, `remove:*` or `logs:*` scripts. "It compiles" is not done.
+Use apenas os scripts do `package.json`. `npm run test` inicia o modo watch; use `test:run`. Nunca execute os scripts `deploy:*`, `remove:*` ou `logs:*`. "Compila" não é "pronto".
 
-## 9. Documentation Updates
+## 9. Atualização da documentação
 
-Update documentation only when the change actually alters:
+Atualize a documentação apenas quando a mudança realmente alterar:
 
-- architecture → `docs/ARCHITECTURE.md`;
-- development workflow → `docs/DEVELOPMENT.md`;
-- a convention → `docs/CONVENTIONS.md`;
-- a business rule or domain concept → `docs/DOMAIN.md`;
-- a model, column, enum, CHECK, index or foreign key → `docs/DATA-MODEL.md`.
+- a arquitetura → `docs/ARCHITECTURE.md`;
+- o fluxo de desenvolvimento → `docs/DEVELOPMENT.md`;
+- uma convenção → `docs/CONVENTIONS.md`;
+- uma regra de negócio ou conceito de domínio → `docs/DOMAIN.md`;
+- um model, coluna, enum, CHECK, índice ou chave estrangeira → `docs/DATA-MODEL.md`.
 
-`src/__tests__/docs-coverage.spec.ts` fails when a model, column or enum value is missing from `docs/DATA-MODEL.md`; what the document says is still reviewed by hand.
+`src/__tests__/docs-coverage.spec.ts` falha quando um model, coluna ou valor de enum está ausente de `docs/DATA-MODEL.md`; o que o documento diz continua sendo revisado à mão.
 
-Internal changes that do not alter documented behavior or rules do not require doc updates.
+Mudanças internas que não alteram comportamento ou regras documentados não exigem atualização da documentação.
 
-### Capturing Learnings
+### Registro de aprendizados
 
-At the end of every task, check whether anything was **discovered** on the way that the next developer or session would trip on: a tooling, environment or deployment gotcha, a rule that turned out to be needed, existing code that must not be copied, a choice made during implementation.
+Ao fim de toda tarefa, verifique se algo foi **descoberto** no caminho e que a próxima pessoa ou sessão tropeçaria: uma pegadinha de ferramenta, ambiente ou deploy, uma regra que se mostrou necessária, código existente que não deve ser copiado, uma escolha feita durante a implementação.
 
-- Record only verified, non-obvious facts. Not speculation, and not what the code or git history already shows.
-- Put each one where it belongs; do not create a separate "lessons learned" file:
-  - gotcha → `docs/DEVELOPMENT.md` §14 Common Pitfalls;
-  - rule for new code → `docs/CONVENTIONS.md`;
-  - existing code not to copy → `docs/CONVENTIONS.md` §17 and `docs/ARCHITECTURE.md` §12;
-  - business rule or domain concept → `docs/DOMAIN.md`;
-  - design choice already settled → the document of its subject (`docs/ARCHITECTURE.md` or `docs/DOMAIN.md`); a choice still open is a decision, not a learning: present the options to the user;
-  - preference about how Claude works → Claude memory, not the repository.
-- List the learnings and their destination in the final summary, and add them to the same pull request after the user agrees. If there is nothing to record, say so explicitly.
+- Registre apenas fatos verificados e não óbvios. Nada de especulação, e nada que o código ou o histórico do git já mostrem.
+- Coloque cada um onde ele pertence; não crie um arquivo separado de "lições aprendidas":
+  - pegadinha → `docs/DEVELOPMENT.md` §14 Armadilhas comuns;
+  - regra para código novo → `docs/CONVENTIONS.md`;
+  - código existente que não deve ser copiado → `docs/CONVENTIONS.md` §17 e `docs/ARCHITECTURE.md` §12;
+  - regra de negócio ou conceito de domínio → `docs/DOMAIN.md`;
+  - escolha de design já resolvida → o documento do seu assunto (`docs/ARCHITECTURE.md` ou `docs/DOMAIN.md`); uma escolha ainda em aberto é uma decisão, não um aprendizado: apresente as opções ao usuário;
+  - preferência sobre como o Claude trabalha → memória do Claude, não o repositório.
+- Liste os aprendizados e seu destino no resumo final, e adicione-os ao mesmo pull request depois que o usuário concordar. Se não houver nada a registrar, diga isso explicitamente.
 
-## 10. Git Rules
+## 10. Regras de Git
 
-- **Before writing any code, check the current branch (`git branch --show-current`). It must be `develop`.** If it is not, stop, report the branch and ask the user to switch. Do not switch, pull or create branches on your own.
-- Do not commit.
-- Do not push. A push to `develop` or `main` triggers a deploy.
-- Create a branch only when the user asks. Otherwise, do not switch, create or delete branches.
-- Do not force push, rebase, amend or otherwise rewrite history.
-- Do not run destructive commands (`reset --hard`, `clean`, `checkout -- <file>` on uncommitted work, deleting files) without explicit authorization.
-- Never print or commit `.env` contents.
-- Do not create GitHub issues, modify Projects, labels, milestones or repository settings unless the user explicitly asks.
+- **Antes de escrever qualquer código, verifique a branch atual (`git branch --show-current`). Ela deve ser `develop`.** Se não for, pare, reporte a branch e peça ao usuário para trocar. Não troque de branch, não faça pull nem crie branches por conta própria.
+- Não faça commit.
+- Não faça push. Um push para `develop` ou `main` dispara um deploy.
+- Crie uma branch apenas quando o usuário pedir. Fora isso, não troque, crie nem apague branches.
+- Não faça force push, rebase, amend nem reescreva o histórico de outra forma.
+- Não execute comandos destrutivos (`reset --hard`, `clean`, `checkout -- <file>` em trabalho não commitado, apagar arquivos) sem autorização explícita.
+- Nunca imprima nem commite o conteúdo do `.env`.
+- Não crie issues do GitHub, não modifique Projects, labels, milestones nem configurações do repositório, a menos que o usuário peça explicitamente.
 
-The user reviews and commits manually.
+O usuário revisa e faz o commit manualmente.
 
-## 11. Scope and Safety
+## 11. Escopo e segurança
 
-- If the task is ambiguous, inspect the code first, then ask. Do not guess.
-- Do not assume product intent. Check [docs/DOMAIN.md](docs/DOMAIN.md); if the answer is not there, ask.
-- Open decisions are decisions, not tasks. Present options instead of implementing one.
-- Do not fix several technical-debt items in one task unless asked; mention them instead.
-- Preserve existing behavior outside the scope.
+- Se a tarefa for ambígua, inspecione o código primeiro, depois pergunte. Não adivinhe.
+- Não presuma a intenção do produto. Consulte [docs/DOMAIN.md](docs/DOMAIN.md); se a resposta não estiver lá, pergunte.
+- Decisões em aberto são decisões, não tarefas. Apresente opções em vez de implementar uma.
+- Não corrija vários itens de dívida técnica em uma tarefa, a menos que peçam; mencione-os.
+- Preserve o comportamento existente fora do escopo.
 
-## 12. Completion Checklist
+## 12. Checklist de conclusão
 
-- [ ] Scope respected; no unrelated changes
-- [ ] Architecture guardrails respected
-- [ ] Conventions respected; nothing from AVOID copied
-- [ ] Code is straightforward for another human developer to read and maintain
-- [ ] No unnecessary abstraction, indirection or architectural pattern introduced
-- [ ] OpenAPI updated if the contract changed
-- [ ] Migration added if `schema.prisma` changed; client regenerated; applied only after the user approved it
-- [ ] Tests added/updated
-- [ ] lint ok · type check ok · tests ok (results shown)
-- [ ] Diff reviewed; no unintended files
-- [ ] Docs updated only where needed
-- [ ] Learnings reviewed (§9): listed with their destination, or "nothing to record" stated
-- [ ] No commit, no push
+- [ ] Escopo respeitado; sem mudanças não relacionadas
+- [ ] Guardrails de arquitetura respeitados
+- [ ] Convenções respeitadas; nada de AVOID copiado
+- [ ] O código é direto para outra pessoa desenvolvedora ler e manter
+- [ ] Nenhuma abstração, indireção ou padrão arquitetural desnecessário introduzido
+- [ ] OpenAPI atualizado se o contrato mudou
+- [ ] Migration adicionada se `schema.prisma` mudou; client regenerado; aplicada só depois que o usuário aprovou
+- [ ] Testes adicionados/atualizados
+- [ ] lint ok · checagem de tipos ok · testes ok (resultados mostrados)
+- [ ] Diff revisado; sem arquivos não intencionais
+- [ ] Documentação atualizada apenas onde necessário
+- [ ] Aprendizados revisados (§9): listados com seu destino, ou "nada a registrar" declarado
+- [ ] Sem commit, sem push

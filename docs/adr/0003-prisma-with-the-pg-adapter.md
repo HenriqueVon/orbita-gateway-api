@@ -1,25 +1,25 @@
-# 0003. Prisma 7 with the `pg` driver adapter
+# 0003. Prisma 7 com o driver adapter `pg`
 
-- **Status:** Accepted
-- **Date:** 2026-11-23
+- **Status:** Aceito
+- **Data:** 2026-11-23
 
-## Context
+## Contexto
 
-The services use PostgreSQL and want typed queries, a schema that is the single source of truth, and migrations that the pipeline can apply. The code runs in Lambda, where every container opens its own connections and the size of the package matters.
+Os serviços usam PostgreSQL e querem queries tipadas, um schema que seja a única fonte da verdade e migrations que o pipeline consiga aplicar. O código roda no Lambda, onde cada container abre as próprias conexões e o tamanho do pacote importa.
 
-## Decision
+## Decisão
 
-Use **Prisma** as the ORM and migration tool, with **`@prisma/adapter-pg`**: the queries go through the `pg` driver and its pool, which the application configures (`DB_POOL_MAX`). The schema is `schema.prisma`; migrations are committed SQL and are applied by `prisma migrate deploy` in the pipeline.
+Usar o **Prisma** como ORM e ferramenta de migrations, com o **`@prisma/adapter-pg`**: as queries passam pelo driver `pg` e seu pool, que a aplicação configura (`DB_POOL_MAX`). O schema é o `schema.prisma`; as migrations são SQL commitado e são aplicadas pelo `prisma migrate deploy` no pipeline.
 
-## Alternatives considered
+## Alternativas consideradas
 
-- **Drizzle or Kysely.** Closer to SQL and lighter. Prisma was kept for its migrations, its generated types for every model and the speed of writing CRUD.
-- **TypeORM.** Decorator-based entities and an active-record style, which fit the layered design less well than a client behind a repository interface.
-- **Plain `pg`.** Maximum control, but every type, mapping and migration is written by hand.
+- **Drizzle ou Kysely.** Mais próximos do SQL e mais leves. O Prisma foi mantido pelas suas migrations, pelos tipos gerados para cada model e pela velocidade de escrever CRUD.
+- **TypeORM.** Entities baseadas em decorators e um estilo active-record, que se encaixam pior no design em camadas do que um client atrás de uma interface de repositório.
+- **`pg` puro.** Controle máximo, mas todo tipo, mapeamento e migration é escrito à mão.
 
-## Consequences
+## Consequências
 
-- Types follow the schema, and a schema change without its migration is caught by the integration tests (they compare the migrated database with `schema.prisma`).
-- Prisma errors carry their own codes. `prismaCall` translates the ones with an HTTP meaning (`P2002`, `P2003`, `P2025`) and is the only place that knows them. The shape of those errors depends on the driver and the version: the pg adapter of Prisma 7 reports the violated constraint as `meta.driverAdapterError.cause.constraint.index`, not as the columns, which the unit tests with mocks had not shown and the integration tests did.
-- The pool is per process, so in Lambda the connections multiply with the containers: see [SERVERLESS.md](../SERVERLESS.md#database-connections).
-- The migration tool needs a direct connection, not a pooler (`DIRECT_DATABASE_URL`), and the client must be generated (`prisma generate`) before type checking and tests.
+- Os tipos acompanham o schema, e uma mudança de schema sem a sua migration é pega pelos testes de integração (eles comparam o banco migrado com o `schema.prisma`).
+- Os erros do Prisma trazem códigos próprios. O `prismaCall` traduz os que têm significado HTTP (`P2002`, `P2003`, `P2025`) e é o único lugar que os conhece. O formato desses erros depende do driver e da versão: o adapter pg do Prisma 7 informa a constraint violada como `meta.driverAdapterError.cause.constraint.index`, e não como as colunas, o que os testes unitários com mocks não tinham mostrado e os de integração mostraram.
+- O pool é por processo, então no Lambda as conexões se multiplicam com os containers: veja [SERVERLESS.md](../SERVERLESS.md#conexões-com-o-banco-de-dados).
+- A ferramenta de migrations precisa de uma conexão direta, não de um pooler (`DIRECT_DATABASE_URL`), e o client precisa ser gerado (`prisma generate`) antes da checagem de tipos e dos testes.
