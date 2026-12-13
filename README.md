@@ -233,6 +233,12 @@ Set `DOCS_ENABLED=true` to serve Swagger UI at `http://localhost:<PORT>/docs`. D
 
 Full setup, commands, migrations and workflow: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## Git hooks
+
+Versioned hooks in `.githooks/` block direct commits to `main` and `develop`, and pushes that update or delete them. `npm install` enables them by pointing `core.hooksPath` at that folder. To enable them by hand, run `git config core.hooksPath .githooks`.
+
+They are a local guard rail: `--no-verify` skips them. Branch protection on the remote is the real barrier.
+
 ## Checks
 
 ```bash

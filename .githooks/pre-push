@@ -1,0 +1,16 @@
+#!/bin/sh
+# Blocks pushes that update or delete protected branches on the remote.
+# Bypass (emergencies only): git push --no-verify
+#
+# Git feeds one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/develop)
+      echo "error: pushing to '${remote_ref#refs/heads/}' is blocked by .githooks/pre-push." >&2
+      echo "Push a feature branch and open a pull request instead." >&2
+      exit 1
+      ;;
+  esac
+done
+exit 0

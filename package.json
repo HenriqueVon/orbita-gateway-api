@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "prepare": "node scripts/setup-hooks.mjs",
     "init": "node scripts/init.mjs",
     "check:ts": "tsc --noEmit",
     "offline": "serverless offline --noTimeout --reloadHandler",
