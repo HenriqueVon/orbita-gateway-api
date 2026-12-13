@@ -117,6 +117,14 @@ Ao fim de toda tarefa, verifique se algo foi **descoberto** no caminho e que a p
   - preferência sobre como o Claude trabalha → memória do Claude, não o repositório.
 - Liste os aprendizados e seu destino no resumo final, e adicione-os ao mesmo pull request depois que o usuário concordar. Se não houver nada a registrar, diga isso explicitamente.
 
+### Documentação de produto
+
+A documentação de produto e de arquitetura da Órbita fica no repositório `orbita-product-docs`. Antes de dar uma mudança por concluída, verifique se ela altera comportamento, contrato, arquitetura, segurança, operação ou decisões do produto:
+
+- Se alterar, atualize o documento correspondente no `orbita-product-docs` no mesmo trabalho e cite o link no PR. Mapa: regra de produto, escopo ou requisito → `SDD.md` e `MATRIZ-REQUISITOS.md`; arquitetura e fluxo de requisição → `ARQUITETURA.md`; decisão nova ou revisada → um ADR em `decisoes/`; fluxos de Office e Dev → `FLUXOS.md`; roteamento e qualidade das respostas → `EVALS.md`; comandos de execução e demonstração → `DEMO.md`; prazo, ordem e cortes → `PLANO-4-DIAS.md` e `ROADMAP.md`.
+- Se não alterar, escreva no PR uma frase dizendo que nenhum documento de produto mudou.
+- Não edite o `orbita-product-docs` sem que o usuário peça ou aprove; proponha a mudança.
+
 ## 10. Regras de Git
 
 - **Antes de escrever qualquer código, verifique a branch atual (`git branch --show-current`). Ela deve ser `develop`.** Se não for, pare, reporte a branch e peça ao usuário para trocar. Não troque de branch, não faça pull nem crie branches por conta própria.
@@ -127,6 +135,8 @@ Ao fim de toda tarefa, verifique se algo foi **descoberto** no caminho e que a p
 - Não execute comandos destrutivos (`reset --hard`, `clean`, `checkout -- <file>` em trabalho não commitado, apagar arquivos) sem autorização explícita.
 - Nunca imprima nem commite o conteúdo do `.env`.
 - Não crie issues do GitHub, não modifique Projects, labels, milestones nem configurações do repositório, a menos que o usuário peça explicitamente.
+
+Mensagens de commit e PRs são em português, com o prefixo do conventional commits (`docs:`, `feat:`, `fix:`) e os termos técnicos em inglês; código e comentários continuam em inglês.
 
 O usuário revisa e faz o commit manualmente.
 
@@ -151,6 +161,7 @@ O usuário revisa e faz o commit manualmente.
 - [ ] lint ok · checagem de tipos ok · testes ok (resultados mostrados)
 - [ ] Diff revisado; sem arquivos não intencionais
 - [ ] Documentação atualizada apenas onde necessário
+- [ ] Documentação de produto (`orbita-product-docs`) verificada: atualizada, ou PR diz que nada mudou
 - [ ] Aprendizados revisados (§9): listados com seu destino, ou "nada a registrar" declarado
 - [ ] Sem commit, sem push
 
@@ -159,3 +170,9 @@ O usuário revisa e faz o commit manualmente.
 - No início de cada tarefa nova, diga em uma linha o modelo e o nível de esforço que melhor se encaixam nela, e explique por que esse modelo é o mais adequado em comparação com as alternativas (por exemplo: "Sonnet, esforço baixo: atualização mecânica de documentação; o raciocínio mais profundo do Opus aumentaria o custo sem melhorar o resultado").
 - Se o modelo ou o esforço recomendado for diferente do da sessão atual, não comece a tarefa: peça ao usuário que troque e encerre o turno. Quando o usuário responder, confirme a troca lendo o modelo e o esforço da sessão atual (ferramenta de informações da sessão, `get_session` com `"self"`), reporte o resultado e só então comece a tarefa. Se a sessão ainda estiver diferente, diga isso e peça de novo.
 - Reavalie se a tarefa se mostrar mais difícil ou mais fácil do que o estimado, e peça a troca de novo da mesma forma.
+
+## 14. Registro de uso de IA
+
+- O registro de uso de IA fica no `USO-DE-IA.md` do repositório `orbita-product-docs`. Ele é geral: por fase e decisão, não por interação nem por commit.
+- Ao concluir um marco relevante neste repositório (uma fase de implementação, uma decisão de arquitetura, um conjunto de protótipos), proponha ao usuário a linha ou a correção correspondente e só edite o registro depois do ok.
+- Registre apenas fatos verificáveis: o que a IA fez, o que o usuário decidiu e o que precisou ser corrigido, com a causa. Nunca invente sugestões rejeitadas, testes ou resultados.

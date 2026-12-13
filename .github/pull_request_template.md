@@ -53,6 +53,7 @@
 - [ ] Os testes unitários e de integração passam (`npm run test:run`, `npm run test:integration`)
 - [ ] Migrations do Prisma aplicadas (se aplicável); uma mudança destrutiva é dividida em expand / migrate / contract
 - [ ] Variáveis de ambiente atualizadas/documentadas (se aplicável)
+- [ ] Documentação de produto no `orbita-product-docs` atualizada (link no PR), ou nenhum documento precisou mudar (diga por quê)
 - [ ] Nenhum dado sensível commitado
 
 ---
