@@ -1,0 +1,113 @@
+{
+  "version": "1",
+  "cases": [
+    {
+      "id": "R-01",
+      "taskType": "classify",
+      "group": "typical",
+      "description": "Classificar uma mensagem curta de cliente",
+      "input": "Cliente escreve: não consegui acessar meu pedido hoje cedo, a página de rastreio ficou em branco.",
+      "expectedModel": "orbita-lite",
+      "rationale": "Classificar uma frase é trabalho simples: o modelo econômico basta."
+    },
+    {
+      "id": "R-02",
+      "taskType": "summarize",
+      "group": "typical",
+      "description": "Resumir a ata de uma reunião curta",
+      "input": "Na reunião de quinta-feira, a equipe de atendimento revisou os números do mês. O tempo médio de resposta caiu de 4 horas para 2 horas e meia, mas as reclamações sobre prazo de entrega aumentaram em 12%. Ficou decidido que a transportadora será consultada sobre os atrasos na região sul, que o roteiro de respostas para perguntas de rastreio será atualizado até sexta-feira e que a coordenação vai consolidar os dados dos últimos três meses para a próxima reunião, marcada para o dia 20.",
+      "expectedModel": "orbita-lite",
+      "rationale": "Um resumo de poucos parágrafos tem fatos explícitos e pouco a inferir: o modelo econômico basta."
+    },
+    {
+      "id": "R-03",
+      "taskType": "summarize",
+      "group": "typical",
+      "description": "Resumir um relatório longo (cerca de 3.500 caracteres)",
+      "inputLength": 3500,
+      "expectedModel": "orbita-pro",
+      "rationale": "Um texto longo exige reunir e hierarquizar muitos pontos: o modelo avançado se justifica."
+    },
+    {
+      "id": "R-04",
+      "taskType": "draft",
+      "group": "typical",
+      "description": "Redigir uma resposta curta de agradecimento",
+      "input": "Escreva uma resposta curta agradecendo o contato e avisando que o pedido será analisado em até dois dias úteis.",
+      "expectedModel": "orbita-lite",
+      "rationale": "Uma resposta padrão de poucas linhas não precisa do modelo avançado."
+    },
+    {
+      "id": "R-05",
+      "taskType": "draft",
+      "group": "typical",
+      "description": "Redigir uma proposta a partir de um briefing de cerca de 2.000 caracteres",
+      "inputLength": 2000,
+      "expectedModel": "orbita-pro",
+      "rationale": "Um briefing extenso com várias restrições pede um texto mais elaborado: o modelo avançado se justifica."
+    },
+    {
+      "id": "R-06",
+      "taskType": "classify",
+      "group": "size-misleads",
+      "description": "Classificar uma conversa longa (cerca de 4.000 caracteres) como dúvida ou reclamação",
+      "inputLength": 4000,
+      "expectedModel": "orbita-lite",
+      "rationale": "Classificar continua sendo simples mesmo com um texto longo. O tamanho eleva a complexidade da regra, mas não a dificuldade da tarefa."
+    },
+    {
+      "id": "R-07",
+      "taskType": "review-code",
+      "group": "typical",
+      "description": "Revisar uma função trivial de soma",
+      "input": "function sum(a, b) {\n  return a + b;\n}",
+      "expectedModel": "orbita-lite",
+      "rationale": "Não há lógica a analisar: o modelo econômico basta."
+    },
+    {
+      "id": "R-08",
+      "taskType": "review-code",
+      "group": "typical",
+      "description": "Revisar uma função de cerca de 1.500 caracteres",
+      "inputLength": 1500,
+      "expectedModel": "orbita-pro",
+      "rationale": "Uma função com vários ramos pede uma análise cuidadosa do fluxo: o modelo avançado se justifica."
+    },
+    {
+      "id": "R-09",
+      "taskType": "review-code",
+      "group": "content-matters",
+      "description": "Revisar um trecho curto com uma condição de corrida (verificar e depois gravar)",
+      "input": "async function reserve(teamId, cents) {\n  const budget = await db.budget.find(teamId);\n  if (budget.used + cents > budget.limit) throw new Error('over');\n  await db.budget.update(teamId, { used: budget.used + cents });\n}",
+      "expectedModel": "orbita-pro",
+      "rationale": "O trecho é curto, mas o defeito é sutil: lê, compara e grava em passos separados. Achá-lo exige o modelo avançado, e a regra, que não lê o conteúdo, não vê isso."
+    },
+    {
+      "id": "R-10",
+      "taskType": "summarize",
+      "group": "boundary",
+      "description": "Resumir um texto de exatamente 1.000 caracteres",
+      "inputLength": 1000,
+      "expectedModel": "orbita-lite",
+      "rationale": "Mil caracteres é um texto de um parágrafo longo: o modelo econômico basta."
+    },
+    {
+      "id": "R-11",
+      "taskType": "draft",
+      "group": "boundary",
+      "description": "Redigir a partir de um briefing de exatamente 1.000 caracteres",
+      "inputLength": 1000,
+      "expectedModel": "orbita-pro",
+      "rationale": "É o limiar da regra (complexidade 3). Um briefing desse tamanho já traz restrições demais para o modelo econômico."
+    },
+    {
+      "id": "R-12",
+      "taskType": "draft",
+      "group": "content-matters",
+      "description": "Redigir a resposta formal a uma reclamação registrada em órgão de defesa do consumidor",
+      "input": "Escreva a resposta formal a uma reclamação registrada no órgão de defesa do consumidor, citando o prazo legal e o que a empresa se compromete a fazer.",
+      "expectedModel": "orbita-pro",
+      "rationale": "O pedido é curto, mas o texto tem peso jurídico e de reputação: pede o modelo avançado. A regra só vê o tipo e o tamanho."
+    }
+  ]
+}
