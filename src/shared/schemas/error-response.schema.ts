@@ -19,6 +19,7 @@ export const appErrorResponseSchema = z.object({
     'BUDGET_EXCEEDED',
     'BUDGET_NOT_CONFIGURED',
     'MODEL_TIMEOUT',
+    'INSUFFICIENT_ROLE',
   ]),
 });
 

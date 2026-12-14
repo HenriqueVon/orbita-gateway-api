@@ -65,6 +65,96 @@ describe('AI requests API (PostgreSQL)', () => {
   const setLimit = (teamId: string, monthlyLimitCents: number) =>
     prisma.teamBudget.update({ where: { teamId }, data: { monthlyLimitCents } });
 
+  describe('audit trail', () => {
+    const trail = (teamId: string) => prisma.auditLog.findMany({ where: { teamId }, orderBy: { createdAt: 'asc' } });
+
+    it('should write a completed SUCCESS row with who, when, model, complexity, size and cost, and nothing of the content', async () => {
+      const secret = 'a-synthetic-secret-in-the-prompt';
+      await send(ana, { teamId: ids.teamA, taskType: 'summarize', input: secret });
+
+      const [row] = await trail(ids.teamA);
+
+      expect(row).toMatchObject({
+        tenantId    : ids.tenantA,
+        teamId      : ids.teamA,
+        status      : 'SUCCESS',
+        taskType    : 'summarize',
+        model       : 'orbita-lite',
+        complexity  : 1,
+        inputLength : secret.length,
+        costCents   : 3,
+      });
+      expect(row.completedAt).toBeInstanceOf(Date);
+      expect(Math.abs(row.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
+      expect(JSON.stringify(row)).not.toContain(secret);
+    });
+
+    it('should write the refused requests too, charging nothing', async () => {
+      await setLimit(ids.teamA, 10);
+      await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' });
+      await send(ana, { teamId: ids.teamA2, taskType: 'classify', input: 'x' });
+
+      expect((await trail(ids.teamA)).map((row) => [row.status, row.costCents])).toEqual([['BUDGET_EXCEEDED', 0]]);
+      // The user is not in teamA2: no team, no model, and the id that was sent is not stored
+      const denied = await prisma.auditLog.findMany({ where: { status: 'TEAM_ACCESS_DENIED' } });
+      expect(denied).toHaveLength(1);
+      expect(denied[0]).toMatchObject({ tenantId: ids.tenantA, teamId: null, model: null, complexity: null, costCents: 0 });
+      expect(JSON.stringify(denied)).not.toContain(ids.teamA2);
+    });
+
+    it('should write BUDGET_NOT_CONFIGURED for a team without a budget', async () => {
+      await prisma.teamMember.create({ data: { tenantId: ids.tenantA, teamId: ids.teamA2, userId: (await prisma.user.findUniqueOrThrow({ where: { email: 'ana@example.com' } })).id } });
+
+      await send(ana, { teamId: ids.teamA2, taskType: 'classify', input: 'x' });
+
+      expect((await trail(ids.teamA2)).map((row) => [row.status, row.model, row.costCents])).toEqual([['BUDGET_NOT_CONFIGURED', 'orbita-lite', 0]]);
+    });
+
+    it('should complete the row as MODEL_TIMEOUT with cost 0 when the model does not answer, in the transaction that gives the budget back', async () => {
+      const silent: ModelAdapter = {
+        model             : 'orbita-lite',
+        estimateCostCents : () => 3,
+        complete          : () => new Promise<string>(() => undefined),
+      };
+      container.register(ModelAdapterService, { useValue: { get: () => silent } as unknown as ModelAdapterService });
+
+      await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
+
+      const [row] = await trail(ids.teamA);
+      expect(row).toMatchObject({ status: 'MODEL_TIMEOUT', costCents: 0 });
+      expect(row.completedAt).toBeInstanceOf(Date);
+      expect(await usedCents(ids.teamA)).toBe(0);
+    });
+
+    it('should complete the row as MODEL_ERROR when the model fails', async () => {
+      const failing: ModelAdapter = {
+        model             : 'orbita-lite',
+        estimateCostCents : () => 3,
+        complete          : () => Promise.reject(new Error('model failed')),
+      };
+      container.register(ModelAdapterService, { useValue: { get: () => failing } as unknown as ModelAdapterService });
+
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
+
+      expect(res.status).toBe(500);
+      expect((await trail(ids.teamA)).map((row) => [row.status, row.costCents])).toEqual([['MODEL_ERROR', 0]]);
+      expect(await usedCents(ids.teamA)).toBe(0);
+    });
+
+    it('should write exactly one final row per request when many arrive at once, with the charged cost adding up to the usage', async () => {
+      await setLimit(ids.teamA, 150);
+
+      await Promise.all(Array.from({ length: 40 }, () => send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' })));
+
+      const rows = await trail(ids.teamA);
+      expect(rows).toHaveLength(40);
+      expect(rows.filter((row) => row.status === 'SUCCESS')).toHaveLength(10);
+      expect(rows.filter((row) => row.status === 'BUDGET_EXCEEDED')).toHaveLength(30);
+      expect(rows.some((row) => row.status === 'PENDING')).toBe(false);
+      expect(rows.reduce((sum, row) => sum + row.costCents, 0)).toBe(await usedCents(ids.teamA));
+    });
+  });
+
   describe('budget', () => {
     it('should charge each request to the team and answer the budget', async () => {
       await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });

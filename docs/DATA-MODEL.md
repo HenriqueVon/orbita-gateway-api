@@ -20,6 +20,7 @@ Para cada model, adicione uma seção com o título ``### `<Model>` (`<table>`)`
 | Enum | Values | Used by |
 | --- | --- | --- |
 | `UserRole` | `MEMBER`, `TENANT_ADMIN` | `User.role`: só `TENANT_ADMIN` lê a auditoria do próprio tenant |
+| `AuditStatus` | `PENDING`, `SUCCESS`, `BUDGET_EXCEEDED`, `BUDGET_NOT_CONFIGURED`, `MODEL_TIMEOUT`, `MODEL_ERROR`, `TEAM_ACCESS_DENIED` | `AuditLog.status`: o resultado do pedido. `PENDING` é o único estado que muda, uma vez, para um dos outros |
 
 ## Tabelas
 
@@ -174,3 +175,36 @@ Constraints and indexes:
 - unique on (`team_id`, `period_start`)
 - CHECK `used_cents >= 0` (na migration)
 - FK `team_id` → `team_budgets.team_id`, `ON DELETE CASCADE`, `ON UPDATE CASCADE`
+
+### `AuditLog` (`audit_logs`)
+
+Uma linha por pedido ao Gateway: quem pediu, para qual equipe, quando, qual modelo, o custo e o resultado, nunca o prompt nem a resposta. Só aceita inserção ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)).
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `tenantId` | `tenant_id` | text | no |  | FK → `tenants`; parte das chaves compostas |
+| `teamId` | `team_id` | text | yes |  | nulo só em `TEAM_ACCESS_DENIED`: o id que o chamador enviou não é gravado |
+| `userId` | `user_id` | text | no |  | quem pediu |
+| `status` | `status` | `AuditStatus` | no |  |  |
+| `taskType` | `task_type` | varchar(20) | no |  | `classify`, `summarize`, `draft` ou `review-code` |
+| `model` | `model` | varchar(30) | yes |  | nulo quando o pedido foi recusado antes do roteamento |
+| `complexity` | `complexity` | integer | yes |  | a complexidade calculada pelo roteador |
+| `inputLength` | `input_length` | integer | no |  | só o tamanho da entrada, `CHECK >= 0` |
+| `costCents` | `cost_cents` | integer | no | `0` | a reserva enquanto `PENDING`; depois, o que foi cobrado (0 se recusado ou devolvido) |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` | o instante do pedido, em UTC |
+| `completedAt` | `completed_at` | timestamp(3) | yes |  | nulo só enquanto `PENDING` |
+
+Constraints and indexes:
+
+- index on (`tenant_id`, `created_at` DESC, `id` DESC): a leitura paginada do tenant
+- index on `team_id`
+- index on `user_id`
+- FK `tenant_id` → `tenants`, `ON DELETE RESTRICT`
+- FK (`team_id`, `tenant_id`) → `teams` (`id`, `tenant_id`), `ON DELETE RESTRICT`: com `team_id` nulo a chave não é conferida
+- FK (`user_id`, `tenant_id`) → `users` (`id`, `tenant_id`), `ON DELETE RESTRICT`
+- CHECK `(status = 'PENDING') = (completed_at IS NULL)` (na migration)
+- CHECK `(team_id IS NULL) = (status = 'TEAM_ACCESS_DENIED')` (na migration)
+- CHECK `cost_cents >= 0 AND input_length >= 0 AND (complexity IS NULL OR complexity >= 0)` (na migration)
+- trigger `audit_logs_guard` (na migration): recusa `DELETE` e recusa `UPDATE` de uma linha que não está `PENDING` ou que muda qualquer coluna além de `status`, `cost_cents` e `completed_at`. `TRUNCATE` não é coberto, para o banco de testes poder ser reiniciado.
+

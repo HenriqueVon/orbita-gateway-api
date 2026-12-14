@@ -4,6 +4,8 @@ import { ModelRouterService } from '../../services/model-router.service';
 import { ModelAdapterService, type ModelAdapter } from '../../services/model-adapter.service';
 import type { ITeamAccessRepository } from '../../repositories/iteam-access.repository';
 import type { ITeamBudgetRepository } from '../../repositories/iteam-budget.repository';
+import type { IAuditLogWriter } from '@modules/audit/repositories/iaudit-log.repository';
+import type { ITransactionRunner, Transaction } from '@shared/database/transaction';
 import type { AuthenticatedUser } from '@shared/types/authenticated-user';
 
 const user: AuthenticatedUser = { userId: 'user-1', tenantId: 'tenant-1', role: 'MEMBER', sessionId: 'session-1' };
@@ -12,6 +14,9 @@ const reviewCode = { teamId: 'team-1', taskType: 'review-code' as const, input: 
 describe('CreateAiRequestUseCase', () => {
   let teamAccess: ITeamAccessRepository;
   let budgets: ITeamBudgetRepository;
+  let auditLogs: IAuditLogWriter;
+  let transactions: ITransactionRunner;
+  const tx = { tx: true } as unknown as Transaction;
   let adapters: ModelAdapterService;
   let sut: CreateAiRequestUseCase;
 
@@ -26,8 +31,10 @@ describe('CreateAiRequestUseCase', () => {
       reserve   : vi.fn().mockResolvedValue({ limitCents: 500, usedCents: 120 }),
       release   : vi.fn(),
     } as unknown as ITeamBudgetRepository;
+    auditLogs = { create: vi.fn().mockResolvedValue('audit-1'), complete: vi.fn() } as unknown as IAuditLogWriter;
+    transactions = { run: vi.fn((work) => work(tx)) } as unknown as ITransactionRunner;
     adapters = new ModelAdapterService();
-    sut = new CreateAiRequestUseCase(teamAccess, budgets, new ModelRouterService(), adapters);
+    sut = new CreateAiRequestUseCase(teamAccess, budgets, auditLogs, transactions, new ModelRouterService(), adapters);
   });
 
   afterEach(() => {
@@ -38,7 +45,20 @@ describe('CreateAiRequestUseCase', () => {
     const result = await sut.execute(user, reviewCode);
 
     expect(teamAccess.isMember).toHaveBeenCalledWith('user-1', 'team-1', 'tenant-1');
-    expect(budgets.reserve).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20);
+    expect(budgets.reserve).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20, tx);
+    // The row is written PENDING in the transaction of the reservation, and completed after the model answers
+    expect(auditLogs.create).toHaveBeenCalledWith({
+      tenantId    : 'tenant-1',
+      teamId      : 'team-1',
+      userId      : 'user-1',
+      status      : 'PENDING',
+      taskType    : 'review-code',
+      model       : 'orbita-pro',
+      complexity  : 4,
+      inputLength : 1500,
+      costCents   : 20,
+    }, tx);
+    expect(auditLogs.complete).toHaveBeenCalledWith('audit-1', { status: 'SUCCESS', costCents: 20 });
     expect(result).toEqual({
       teamId     : 'team-1',
       taskType   : 'review-code',
@@ -66,6 +86,9 @@ describe('CreateAiRequestUseCase', () => {
 
     await expect(sut.execute(user, reviewCode)).rejects.toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
     expect(budgets.reserve).not.toHaveBeenCalled();
+    // The id the caller sent is not stored
+    expect(auditLogs.create).toHaveBeenCalledWith(expect.objectContaining({ teamId: null, status: 'TEAM_ACCESS_DENIED', model: null, complexity: null, costCents: 0 }));
+    expect(JSON.stringify((auditLogs.create as any).mock.calls)).not.toContain('team-1');
   });
 
   it('should refuse a team without a budget with 403 BUDGET_NOT_CONFIGURED', async () => {
@@ -73,6 +96,7 @@ describe('CreateAiRequestUseCase', () => {
 
     await expect(sut.execute(user, reviewCode)).rejects.toMatchObject({ statusCode: 403, code: 'BUDGET_NOT_CONFIGURED' });
     expect(budgets.reserve).not.toHaveBeenCalled();
+    expect(auditLogs.create).toHaveBeenCalledWith(expect.objectContaining({ teamId: 'team-1', status: 'BUDGET_NOT_CONFIGURED', model: 'orbita-pro', costCents: 0 }));
   });
 
   it('should refuse an exhausted budget with 429 BUDGET_EXCEEDED and the seconds until the next UTC month', async () => {
@@ -85,6 +109,10 @@ describe('CreateAiRequestUseCase', () => {
     // From 2026-12-14T15:00Z to 2027-01-01T00:00Z
     expect(error.retryAfterSeconds).toBe(17 * 86400 + 9 * 3600);
     expect(complete).not.toHaveBeenCalled();
+    // The refusal is written final, in the same transaction as the attempt to reserve, and nothing is completed
+    expect(auditLogs.create).toHaveBeenCalledTimes(1);
+    expect(auditLogs.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'BUDGET_EXCEEDED', costCents: 0 }), tx);
+    expect(auditLogs.complete).not.toHaveBeenCalled();
   });
 
   it('should release the reservation and answer 504 MODEL_TIMEOUT when the model does not answer in time', async () => {
@@ -100,7 +128,8 @@ describe('CreateAiRequestUseCase', () => {
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(await pending).toMatchObject({ statusCode: 504, code: 'MODEL_TIMEOUT' });
-    expect(budgets.release).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20);
+    expect(budgets.release).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20, tx);
+    expect(auditLogs.complete).toHaveBeenCalledWith('audit-1', { status: 'MODEL_TIMEOUT', costCents: 0 }, tx);
   });
 
   it('should release the reservation and rethrow when the model fails', async () => {
@@ -112,6 +141,7 @@ describe('CreateAiRequestUseCase', () => {
     vi.spyOn(adapters, 'get').mockReturnValue(failing);
 
     await expect(sut.execute(user, reviewCode)).rejects.toThrow('model failed');
-    expect(budgets.release).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20);
+    expect(budgets.release).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 20, tx);
+    expect(auditLogs.complete).toHaveBeenCalledWith('audit-1', { status: 'MODEL_ERROR', costCents: 0 }, tx);
   });
 });

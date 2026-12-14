@@ -13,4 +13,8 @@ export const openApiTags: OpenApiTag[] = [
     name        : 'AI requests',
     description : 'Requests to the gateway, which chooses the model for each one',
   },
+  {
+    name        : 'Audit logs',
+    description : 'The trail of the requests of a tenant, read by its administrators',
+  },
 ];

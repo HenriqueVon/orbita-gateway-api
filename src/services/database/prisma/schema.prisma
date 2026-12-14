@@ -24,8 +24,9 @@ model Tenant {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  users User[]
-  teams Team[]
+  users     User[]
+  teams     Team[]
+  auditLogs AuditLog[]
 
   @@map("tenants")
 }
@@ -45,6 +46,7 @@ model User {
   tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   sessions    Session[]
   teamMembers TeamMember[]
+  auditLogs   AuditLog[]
 
   @@unique([id, tenantId])
   @@index([tenantId])
@@ -58,9 +60,10 @@ model Team {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  members TeamMember[]
-  budget  TeamBudget?
+  tenant    Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  members   TeamMember[]
+  budget    TeamBudget?
+  auditLogs AuditLog[]
 
   @@unique([tenantId, name])
   @@unique([id, tenantId])
@@ -116,6 +119,51 @@ model TeamBudgetUsage {
 
   @@unique([teamId, periodStart])
   @@map("team_budget_usages")
+}
+
+// The outcome of a request to the gateway. A request that reaches the model is written PENDING together with
+// its budget reservation, and completed once the model answers or fails; every other outcome is written
+// final. A row left PENDING is a request whose process stopped in between.
+enum AuditStatus {
+  PENDING
+  SUCCESS
+  BUDGET_EXCEEDED
+  BUDGET_NOT_CONFIGURED
+  MODEL_TIMEOUT
+  MODEL_ERROR
+  TEAM_ACCESS_DENIED
+}
+
+// One row per request to the gateway: who, when, which model and what it cost, never the prompt or the
+// answer. Append-only: the only change a row accepts is PENDING to its final status, and nothing is deleted
+// (a trigger in the migration enforces it; the CHECKs on the status are there too). The foreign keys
+// RESTRICT, so a team or user with a trail cannot be deleted. A request for a team the user is not in has
+// no team: the id the caller sent is not stored.
+model AuditLog {
+  id          String      @id @default(cuid())
+  tenantId    String      @map("tenant_id")
+  teamId      String?     @map("team_id")
+  userId      String      @map("user_id")
+  status      AuditStatus
+  taskType    String      @map("task_type") @db.VarChar(20)
+  // Null when the request was refused before the router chose a model
+  model       String?     @db.VarChar(30)
+  complexity  Int?
+  inputLength Int         @map("input_length")
+  // What the request cost: the reservation while PENDING, what was charged once it is final (0 when refused or released)
+  costCents   Int         @default(0) @map("cost_cents")
+  // The instant of the request, in UTC
+  createdAt   DateTime    @default(now()) @map("created_at")
+  completedAt DateTime?   @map("completed_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  team   Team?  @relation(fields: [teamId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([teamId])
+  @@index([userId])
+  @@map("audit_logs")
 }
 
 // A login. The refresh token is "<id>.<secret>"; only the SHA-256 of the secret is stored, and each

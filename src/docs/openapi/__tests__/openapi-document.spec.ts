@@ -30,7 +30,7 @@ const SUCCESS_STATUS_BY_OPERATION: Record<string, string> = {
 };
 
 // Operations behind the authenticate middleware of the identity module: the access token on top of the API key
-const BEARER_OPERATIONS = ['GET /auth/me', 'POST /ai/requests'];
+const BEARER_OPERATIONS = ['GET /auth/me', 'POST /ai/requests', 'GET /audit-logs'];
 
 // Operations that answer 404 for a record that is not the caller's, although their path has no {id}
 const NOT_FOUND_WITHOUT_ID = ['POST /ai/requests'];
@@ -39,11 +39,11 @@ const NOT_FOUND_WITHOUT_ID = ['POST /ai/requests'];
 const AUTH_UNAUTHORIZED_RESPONSES = ['InvalidCredentials', 'InvalidRefreshToken', 'InvalidAccessToken'];
 
 // The 403 of an operation that refuses for its own reason too, besides the wrong API key
-const EXTENDED_FORBIDDEN_RESPONSES = ['ForbiddenOrNoBudget'];
+const EXTENDED_FORBIDDEN_RESPONSES = ['ForbiddenOrNoBudget', 'ForbiddenOrInsufficientRole'];
 
 // Models the API never returns as they are stored (a password hash, a refresh token hash, internal counters):
 // the identity module answers its own response shapes (TokenResponse, Me) instead
-const INTERNAL_MODELS = ['Tenant', 'User', 'Team', 'TeamMember', 'Session', 'RateLimitCounter', 'TeamBudget', 'TeamBudgetUsage'];
+const INTERNAL_MODELS = ['Tenant', 'User', 'Team', 'TeamMember', 'Session', 'RateLimitCounter', 'TeamBudget', 'TeamBudgetUsage', 'AuditLog'];
 
 // Shared responses of the CRUD modules, registered before any module uses them
 const SHARED_RESPONSES_NOT_YET_USED = ['responses/NotFound', 'responses/Conflict'];

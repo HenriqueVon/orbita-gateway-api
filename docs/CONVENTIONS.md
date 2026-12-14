@@ -230,6 +230,7 @@ Os DTOs são acoplados aos schemas HTTP por design ([ARCHITECTURE.md §5](ARCHIT
 - Desestruture explicitamente os campos filtráveis de `filters: Partial<Entity>`.
 - Retorne os tipos de model do Prisma; `null` dos finders; `void` do `delete`.
 - Deixe as leituras sem envolver (o `prismaCall` só importa para escritas).
+- Um método de repositório que pode participar de uma transação recebe `tx?: Transaction` por último e usa `asClient(tx)` de `@shared/database/transaction` no lugar do `prisma`. Usar o `prisma` global dentro da transação pega outra conexão do pool e, com `DB_POOL_MAX` pequeno, pode travar.
 
 **AVOID**
 - Um método `exists(id)`. Ele adiciona código de que nenhum use case precisa, e não deve ser usado para produzir 404 (o `prismaCall` faz isso).

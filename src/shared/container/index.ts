@@ -18,9 +18,16 @@ import { TEAM_ACCESS_REPOSITORY } from '@modules/ai-request/repositories/team-ac
 import { ITeamBudgetRepository } from '@modules/ai-request/repositories/iteam-budget.repository';
 import { TeamBudgetRepository } from '@modules/ai-request/repositories/team-budget.repository';
 import { TEAM_BUDGET_REPOSITORY } from '@modules/ai-request/repositories/team-budget.tokens';
+import { IAuditLogRepository } from '@modules/audit/repositories/iaudit-log.repository';
+import { AuditLogRepository } from '@modules/audit/repositories/audit-log.repository';
+import { AUDIT_LOG_REPOSITORY } from '@modules/audit/repositories/audit-log.tokens';
+import { ITransactionRunner, TRANSACTION_RUNNER } from '@shared/database/transaction';
+import { PrismaTransactionRunner } from '@shared/database/prisma-transaction-runner';
 
 container.registerSingleton<IUserRepository>(USER_REPOSITORY, UserRepository);
 container.registerSingleton<ISessionRepository>(SESSION_REPOSITORY, SessionRepository);
 container.registerSingleton<IRateLimitRepository>(RATE_LIMIT_REPOSITORY, RateLimitRepository);
 container.registerSingleton<ITeamAccessRepository>(TEAM_ACCESS_REPOSITORY, TeamAccessRepository);
 container.registerSingleton<ITeamBudgetRepository>(TEAM_BUDGET_REPOSITORY, TeamBudgetRepository);
+container.registerSingleton<IAuditLogRepository>(AUDIT_LOG_REPOSITORY, AuditLogRepository);
+container.registerSingleton<ITransactionRunner>(TRANSACTION_RUNNER, PrismaTransactionRunner);

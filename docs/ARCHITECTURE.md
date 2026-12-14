@@ -67,11 +67,12 @@ src/modules/<m>/
 └── __tests__/     <m>.routes.spec.ts  usecases/<operation>-<m>.usecase.spec.ts
 ```
 
-O `src/modules/identity` é o primeiro módulo. Ele não é um CRUD: tem também `services/` (senha, JWT, sessão e limite de logins) e o `authenticate.middleware.ts`, a única coisa que outros módulos importam dele ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)). O `src/modules/ai-request` (pedidos à IA) segue o mesmo desenho: ele tem `services/` (o roteador de modelos e os adapters simulados), um repositório que confere se o usuário está na equipe e outro que reserva o orçamento com um UPDATE condicional, em SQL parametrizado ([ADR 0008](adr/0008-budget-reservation-with-a-conditional-update.md)). A chamada ao modelo acontece fora de qualquer transação. O código compartilhado fica em `src/shared/`:
+O `src/modules/identity` é o primeiro módulo. Ele não é um CRUD: tem também `services/` (senha, JWT, sessão e limite de logins) e o `authenticate.middleware.ts`, a única coisa que outros módulos importam dele ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)). O `src/modules/ai-request` (pedidos à IA) segue o mesmo desenho: ele tem `services/` (o roteador de modelos e os adapters simulados), um repositório que confere se o usuário está na equipe e outro que reserva o orçamento com um UPDATE condicional, em SQL parametrizado ([ADR 0008](adr/0008-budget-reservation-with-a-conditional-update.md)). A chamada ao modelo acontece fora de qualquer transação. O `src/modules/audit` guarda e lê a trilha de auditoria: o `ai-request` a grava em duas etapas, e a reserva do orçamento e a linha `PENDING` saem da mesma transação ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)). O código compartilhado fica em `src/shared/`:
 
 | Pasta | Conteúdo |
 |---|---|
 | `shared/container` | Registros dos repositórios para o tsyringe |
+| `shared/database` | A alça de transação (`Transaction`, `ITransactionRunner`, `asClient`): o use case a repassa e os repositórios a usam como cliente |
 | `shared/database/prisma` | `prismaCall`, a tradução dos erros do Prisma |
 | `shared/dtos`, `shared/schemas` | Parâmetros de listagem, resposta paginada, `idParamsSchema`, schemas de resposta de erro |
 | `shared/errors` | `AppError` e suas subclasses |

@@ -36,7 +36,7 @@ O Gateway de IA da plataforma Órbita: autentica o usuário de uma empresa clien
 | Reusar um refresh token já trocado encerra a sessão inteira | Enforced | `SessionService` |
 | O logout encerra a sessão mesmo com um refresh token já trocado | Enforced | `LogoutIdentityUseCase` |
 | Uma sessão revogada deixa de valer na hora, mesmo com um token de acesso ainda não expirado | Enforced | `authenticateMiddleware` |
-| Só `TENANT_ADMIN` lê a auditoria, e só a do próprio tenant | Stored only | `users.role`; a auditoria chega na fatia S4 |
+| Só `TENANT_ADMIN` lê a auditoria, e só a do próprio tenant | Enforced | `ListAuditLogsUseCase` (`403 INSUFFICIENT_ROLE`); o tenant vem da sessão, nunca do pedido |
 
 ### 3.2 Pedidos à IA
 
@@ -59,7 +59,11 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | A resposta avisa (`budget.warning`) quando o gasto do mês, com o pedido, chega a 80% do limite | Enforced | `CreateAiRequestUseCase` |
 | Se o modelo não responde em `ADAPTER_TIMEOUT_MS` ou falha, a reserva é devolvida e o pedido responde `504 MODEL_TIMEOUT` (ou o erro do modelo) | Enforced | `CreateAiRequestUseCase`, `TeamBudgetRepository.release`. Vale para o modelo simulado; um provider real precisa de reconciliação |
 | O limite só muda pelo seed; não há API de administração | Stored only | `npm run seed`. A administração pelo `TENANT_ADMIN` está no roadmap |
-| Auditoria de cada pedido, inclusive os recusados | Open | Fatia S4 do plano de implementação |
+| Cada pedido ao Gateway deixa uma linha na auditoria, os recusados inclusive: tenant, equipe, usuário, instante UTC, tipo de tarefa, modelo, complexidade, tamanho da entrada, custo e status. Nunca o prompt nem a resposta | Enforced | `CreateAiRequestUseCase`, `AuditLogRepository` ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)) |
+| A reserva do orçamento e a linha `PENDING` nascem na mesma transação; se o modelo falha ou estoura o tempo, a devolução e a conclusão da linha também | Enforced | `ITransactionRunner`; provado em `audit-log.repository.integration.spec.ts` |
+| Um pedido para uma equipe de que o usuário não faz parte é gravado como `TEAM_ACCESS_DENIED`, sem equipe: o id enviado não é guardado | Enforced | `CreateAiRequestUseCase`; CHECK `team_id` no banco |
+| A auditoria só aceita inserção: não se apaga uma linha, e a única mudança é `PENDING` virar o status final | Enforced | trigger `audit_logs_guard` e `RESTRICT` nas chaves estrangeiras |
+| Uma linha `PENDING` que não vira final é um pedido cujo processo parou; a reconciliação não existe | Open | Fora do MVA |
 
 ## 4. Perguntas em aberto
 

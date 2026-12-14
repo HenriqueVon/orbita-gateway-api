@@ -17,6 +17,7 @@ type ResponseName =
   | 'InvalidRefreshToken'
   | 'InvalidAccessToken'
   | 'ForbiddenOrNoBudget'
+  | 'ForbiddenOrInsufficientRole'
   | 'BudgetExceeded'
   | 'ModelTimeout'
   | 'InternalError';
@@ -124,6 +125,12 @@ registerJsonResponse(
 registerJsonResponse(
   'ForbiddenOrNoBudget',
   'Invalid x-api-key (code FORBIDDEN), or the team has no budget (code BUDGET_NOT_CONFIGURED): its requests are refused until it gets one.',
+  schemaRef('AppErrorResponse')
+);
+
+registerJsonResponse(
+  'ForbiddenOrInsufficientRole',
+  'Invalid x-api-key (code FORBIDDEN), or the user is not an administrator of the tenant (code INSUFFICIENT_ROLE).',
   schemaRef('AppErrorResponse')
 );
 

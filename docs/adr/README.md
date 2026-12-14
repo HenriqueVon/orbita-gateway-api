@@ -14,6 +14,7 @@ Estes registros descrevem as fundações do template. Foram escritos quando o te
 | [0006](0006-openapi-written-by-hand-and-checked-by-tests.md) | OpenAPI escrito à mão e verificado por testes | Aceito |
 | [0007](0007-identity-module-and-user-sessions.md) | Módulo de identidade com sessões de usuário | Aceito |
 | [0008](0008-budget-reservation-with-a-conditional-update.md) | Reserva do orçamento com um UPDATE condicional | Aceito |
+| [0009](0009-audit-trail-written-in-two-steps.md) | Trilha de auditoria gravada em duas etapas | Aceito |
 
 ## Formato
 

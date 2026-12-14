@@ -8,7 +8,9 @@ const router = Router();
 
 import identityRoute from '@modules/identity/identity.routes';
 import aiRequestRoute from '@modules/ai-request/ai-request.routes';
+import auditRoute from '@modules/audit/audit.routes';
 router.use(`${basePath}/auth`, identityRoute);
 router.use(`${basePath}/ai/requests`, aiRequestRoute);
+router.use(`${basePath}/audit-logs`, auditRoute);
 
 export default router;
