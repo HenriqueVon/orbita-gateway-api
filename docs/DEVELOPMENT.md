@@ -93,6 +93,7 @@ Todos os endpoints da API ficam em `/v1/api/...` e precisam do header `x-api-key
 | Testes de integração | `npm run test:integration` | Repositórios e a API inteira em PostgreSQL. Precisa de `docker compose up -d` e `TEST_DATABASE_URL`. O que o job `integration` executa. |
 | Testes, filtrados | `npm run test:run -- <path-or-pattern>` | Exemplo: `npm run test:run -- src/modules/example`. `-t "<name>"` filtra pelo nome do teste. |
 | Testes, watch | `npm run test` / `npm run test:watch` | O `npm run test` inicia o modo watch em um terminal interativo: não o use em scripts. |
+| Rodar os evals | `npm run evals` | Passa os casos de `src/evals/datasets/` pelo roteador e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/`. Veja o `EVALS.md` do `orbita-product-docs`. |
 | Auditar as dependências de produção | `npm run audit:prod` | `npm audit --omit=dev`. Ele reporta; não bloqueia o CI. Veja a [§14](#14-armadilhas-comuns), armadilha 24. |
 | Gerar o client do Prisma | `npm run prisma:generate` | Depois da instalação e depois de toda mudança no `schema.prisma`. |
 | Criar/aplicar migration de dev | `npm run prisma:migrate:dev -- --name <name>` | Veja a [§6](#6-alterando-o-banco-de-dados). Escreve no seu banco de dados. |
@@ -100,7 +101,7 @@ Todos os endpoints da API ficam em `/v1/api/...` e precisam do header `x-api-key
 | Prisma Studio | `npm run prisma:studio` | |
 | Deploy / logs / remoção | `npm run deploy:<stage>` / `logs:<stage>` / `remove:<stage>` | Precisam de credenciais da AWS. Normalmente o pipeline faz o deploy; o `remove` é destrutivo. |
 
-Não há script `build` (o empacotamento acontece dentro do `serverless deploy`), nem ferramenta de cobertura, nem script de seed.
+Não há script `build` (o empacotamento acontece dentro do `serverless deploy`) nem ferramenta de cobertura.
 
 ---
 
@@ -116,6 +117,7 @@ Não há script `build` (o empacotamento acontece dentro do `serverless deploy`)
 ├── prisma.config.ts                     Prisma CLI: schema, migrations, URLs
 ├── eslint.config.mjs  tsconfig.json
 ├── vitest.config.ts  vitest.integration.config.ts    unit and integration test configuration
+├── evals/results/                       reports of `npm run evals`, kept as evidence
 └── src/
     ├── app.ts  handler.ts  local.ts  routes.ts
     ├── config/        env.ts (validated with Zod), zod-openapi.ts
@@ -123,6 +125,7 @@ Não há script `build` (o empacotamento acontece dentro do `serverless deploy`)
     ├── services/database/prisma/        client, schema.prisma, migrations/
     ├── docs/openapi/  registry, responses, tags, modules, document, export, openapi.routes, __tests__/
     ├── modules/       one folder per resource (see example/)
+    ├── evals/         datasets, router and quality runners, rubric and report of `npm run evals`
     └── test/          setup.ts, integration/ (global setup, database helpers)
 ```
 
@@ -337,6 +340,7 @@ Uma migration ou um deploy que chega ao `prd` por um merge acidental é difícil
 26. **O `openapi-document.spec.ts` presume CRUD.** Ele espera 201 em todo POST, só a API key como segurança, o `Unauthorized` como 401, um 400 em toda operação e um schema de resposta para cada model do Prisma. Uma operação fora desse padrão (as rotas de `/auth`, um model que nunca é devolvido como está) entra nas listas comentadas do topo da spec (`SUCCESS_STATUS_BY_OPERATION`, `BEARER_OPERATIONS`, `INTERNAL_MODELS`...), não em um `if` no meio de um teste.
 27. **Um schema Zod com `.pipe()` perde o formato no OpenAPI.** O `z.string().trim().toLowerCase().pipe(z.email())` normaliza antes de validar, mas o documento gerado mostra só `type: string`, sem `format` nem `maxLength`. Declare-os com `.openapi({ type: 'string', format: 'email', maxLength: 254 })`, como em `login.schema.ts`. Normalize antes do `z.email()`: sem isso, um e-mail com maiúsculas ou espaços recebe 400 em vez de ser aceito.
 28. **Uma chave estrangeira composta com uma coluna nula não é conferida.** O PostgreSQL usa `MATCH SIMPLE`: se qualquer coluna da chave é nula, a linha passa sem checar nada. O `AuditLog` usa isso de propósito (`team_id` nulo no acesso negado, com a FK `(team_id, tenant_id)` conferindo o resto), mas só porque um CHECK `(team_id IS NULL) = (status = 'TEAM_ACCESS_DENIED')` fecha o buraco. Sem um CHECK assim, uma coluna opcional numa FK composta deixa o isolamento entre tenants sem garantia.
+29. **Um script que importa `@config/env` precisa definir as variáveis antes do import.** O `env.ts` valida as variáveis quando é carregado, e um `import` estático é içado para antes de qualquer linha do arquivo, então um `process.env.X ??= ...` escrito antes dele chega tarde e o script para com "Invalid environment variables". Defina os valores e carregue o que depende do `env` com `await import()` dentro de uma função `main`, como o `src/evals/run.ts` faz para rodar sem `.env`. Os valores definidos só satisfazem a validação: nada se conecta a eles.
 
 ---
 

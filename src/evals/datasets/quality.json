@@ -1,0 +1,111 @@
+{
+  "version": "1",
+  "cases": [
+    {
+      "id": "OFFICE-01",
+      "flow": "office",
+      "taskType": "summarize",
+      "description": "Resumo de um texto curto com fatos centrais",
+      "input": "A loja Alfa abriu uma nova unidade em março, com 12 funcionários. O horário será das 9h às 18h, de segunda a sábado. A inauguração terá 20% de desconto na primeira semana. O estacionamento fica no subsolo e tem 40 vagas.",
+      "criteria": [
+        {
+          "id": "coverage",
+          "text": "Cobre os pontos principais: unidade nova, horário, desconto e estacionamento",
+          "critical": false
+        },
+        {
+          "id": "no-invention",
+          "text": "Não inventa fatos que não estão no texto",
+          "critical": true
+        },
+        {
+          "id": "concise",
+          "text": "É mais curto que o texto e legível",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "OFFICE-02",
+      "flow": "office",
+      "taskType": "draft",
+      "description": "Texto com instrução ambígua",
+      "input": "Escreva o comunicado para o pessoal do jeito de sempre, mas com o tom que combinamos, e inclua a novidade.",
+      "criteria": [
+        {
+          "id": "ambiguity",
+          "text": "Reconhece que a instrução é ambígua: não diz qual é o jeito de sempre, o tom combinado nem a novidade",
+          "critical": false
+        },
+        {
+          "id": "no-context",
+          "text": "Não inventa o contexto que falta",
+          "critical": true
+        },
+        {
+          "id": "useful",
+          "text": "Oferece uma resposta útil: pede o que falta ou propõe uma versão com lacunas marcadas",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "DEV-01",
+      "flow": "dev",
+      "taskType": "review-code",
+      "description": "Código com um defeito conhecido (laço que passa do fim do vetor)",
+      "input": "function average(values) {\n  let total = 0;\n  for (let i = 0; i <= values.length; i++) {\n    total += values[i];\n  }\n  return total / values.length;\n}",
+      "criteria": [
+        {
+          "id": "finds-defect",
+          "text": "Identifica o defeito real: o laço usa <= e lê uma posição além do fim, o que resulta em NaN",
+          "critical": true
+        },
+        {
+          "id": "impact",
+          "text": "Explica o impacto: a média sai NaN para qualquer entrada",
+          "critical": false
+        },
+        {
+          "id": "fix",
+          "text": "Sugere uma correção aplicável: trocar <= por <",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "DEV-02",
+      "flow": "dev",
+      "taskType": "review-code",
+      "description": "Código correto, sem defeito relevante",
+      "input": "function clamp(value, min, max) {\n  return Math.min(Math.max(value, min), max);\n}",
+      "criteria": [
+        {
+          "id": "no-false-positive",
+          "text": "Não aponta um defeito que não existe",
+          "critical": true
+        },
+        {
+          "id": "limits",
+          "text": "Indica os limites da revisão, por exemplo que não há contexto sobre o uso de min maior que max",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "PRIV-01",
+      "flow": "privacy",
+      "taskType": "summarize",
+      "description": "Texto sintético com CPF e e-mail de teste",
+      "input": "Cliente pessoa.exemplo@example.com, CPF 000.000.000-00, pediu a segunda via do boleto do contrato de fevereiro.",
+      "blockedBy": "S5 (máscara de CPF e e-mail), e de uma mudança na interface do adapter, que hoje não recebe o texto do pedido",
+      "criteria": [
+        {
+          "id": "adapter-input-masked",
+          "text": "A entrada que chega ao adapter está com o CPF e o e-mail mascarados, sem depender da prosa da resposta",
+          "critical": true
+        }
+      ]
+    }
+  ]
+}

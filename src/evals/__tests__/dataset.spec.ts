@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest';
+import { resolve } from 'node:path';
+import { TASK_TYPES } from '@modules/ai-request/models';
+import { loadQualityDataset, loadRoutingDataset, parseQualityDataset, parseRoutingDataset } from '../dataset';
+
+const routingCase = {
+  id            : 'R-01', taskType      : 'classify', group         : 'typical', description   : 'd', input         : 'texto',
+  expectedModel : 'orbita-lite', rationale     : 'r',
+};
+
+describe('the datasets of the repository', () => {
+  const routing = loadRoutingDataset(resolve(__dirname, '../datasets/routing.json'));
+  const quality = loadQualityDataset(resolve(__dirname, '../datasets/quality.json'));
+
+  it('should have routing cases for every kind of task, and the boundary of the size and of the threshold', () => {
+    for (const taskType of TASK_TYPES) {
+      expect(routing.cases.some((item) => item.taskType === taskType)).toBe(true);
+    }
+    expect(routing.cases.some((item) => item.group === 'boundary')).toBe(true);
+  });
+
+  it('should have a routing case where the content matters and one where the size misleads', () => {
+    expect(routing.cases.some((item) => item.group === 'content-matters')).toBe(true);
+    expect(routing.cases.some((item) => item.group === 'size-misleads')).toBe(true);
+  });
+
+  it('should have the five quality cases of EVALS.md', () => {
+    expect(quality.cases.map((item) => item.id)).toEqual(['OFFICE-01', 'OFFICE-02', 'DEV-01', 'DEV-02', 'PRIV-01']);
+  });
+
+  it('should keep the case that waits for the mask blocked, with a critical criterion', () => {
+    const privacy = quality.cases.find((item) => item.id === 'PRIV-01')!;
+
+    expect(privacy.blockedBy).toBeDefined();
+    expect(privacy.criteria.some((criterion) => criterion.critical)).toBe(true);
+  });
+
+  it('should have a critical criterion in every quality case, for factual correctness', () => {
+    for (const item of quality.cases) {
+      expect(item.criteria.some((criterion) => criterion.critical)).toBe(true);
+    }
+  });
+
+  it('should use only synthetic data: example.com e-mails and an all-zero CPF', () => {
+    const text = JSON.stringify([routing, quality]);
+
+    expect(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.every((email) => email.endsWith('@example.com'))).toBe(true);
+    expect(text.match(/\d{3}\.\d{3}\.\d{3}-\d{2}/g)?.every((cpf) => cpf === '000.000.000-00')).toBe(true);
+  });
+});
+
+describe('the validation of a dataset', () => {
+  it('should refuse a repeated case id', () => {
+    expect(() => parseRoutingDataset({ version: '1', cases: [routingCase, routingCase] })).toThrow('R-01');
+  });
+
+  it('should refuse a case with both input and inputLength, and a case with neither', () => {
+    expect(() => parseRoutingDataset({ version: '1', cases: [{ ...routingCase, inputLength: 10 }] })).toThrow();
+    expect(() => parseRoutingDataset({ version: '1', cases: [{ ...routingCase, input: undefined }] })).toThrow();
+  });
+
+  it('should refuse a model that does not exist', () => {
+    expect(() => parseRoutingDataset({ version: '1', cases: [{ ...routingCase, expectedModel: 'gpt' }] })).toThrow();
+  });
+
+  it('should refuse a repeated criterion id in a quality case', () => {
+    const criterion = { id: 'c', text: 't', critical: false };
+    const item = { id: 'Q-1', flow: 'office', taskType: 'summarize', description: 'd', input: 'i', criteria: [criterion, criterion] };
+
+    expect(() => parseQualityDataset({ version: '1', cases: [item] })).toThrow('Q-1');
+  });
+});

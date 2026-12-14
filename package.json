@@ -26,6 +26,7 @@
     "prisma:migrate:prod": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "seed": "tsx src/scripts/seed.ts",
+    "evals": "tsx src/evals/run.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest --watch",
