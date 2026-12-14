@@ -51,13 +51,13 @@ describe('G1: the gateway end to end (PostgreSQL)', () => {
     // 1. The router uses both models, and says why
     const simple = await memberAlfa.ask({ teamId: support, taskType: 'classify', input: SECRET_PROMPT });
     const demanding = await memberAlfa.ask({ teamId: support, taskType: 'review-code', input: 'x'.repeat(2500) });
-    expect(simple.body).toMatchObject({ model: 'orbita-lite', reason: 'complexity 1 < 3: economic model' });
-    expect(demanding.body).toMatchObject({ model: 'orbita-pro', reason: expect.stringContaining('>= 3: advanced model') });
+    expect(simple.body).toMatchObject({ model: 'orbita-lite', reason: 'complexidade 1 < 3: modelo econômico' });
+    expect(demanding.body).toMatchObject({ model: 'orbita-pro', reason: expect.stringContaining('>= 3: modelo avançado') });
 
     // 2. The small budget (60 cents): no warning, then the warning, then the block, and a cheaper request still fits
     const spend = [];
     for (const taskType of ['review-code', 'review-code', 'review-code', 'classify', 'review-code', 'classify']) {
-      spend.push(await adminAlfa.ask({ teamId: engineering, taskType, input: 'x' }));
+      spend.push(await adminAlfa.ask({ teamId: engineering, taskType, input: taskType === 'review-code' ? 'x'.repeat(1000) : 'x' }));
     }
     expect(spend.map((res) => res.status)).toEqual([200, 200, 200, 200, 429, 200]);
     expect(spend.map((res) => res.body.budget?.warning)).toEqual([false, false, false, true, undefined, true]);

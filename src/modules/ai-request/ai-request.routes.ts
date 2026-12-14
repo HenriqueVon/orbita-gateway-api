@@ -8,10 +8,16 @@ import { createAiRequestSchema } from './schemas';
 const router = Router();
 
 router.post(
-  '/',
+  '/requests',
   authenticateMiddleware,
   validateRequest({ body: createAiRequestSchema }),
   controllerAdapter(AiRequestController, 'create')
+);
+
+router.get(
+  '/budgets',
+  authenticateMiddleware,
+  controllerAdapter(AiRequestController, 'listBudgets')
 );
 
 export default router;

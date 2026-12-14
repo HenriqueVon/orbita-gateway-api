@@ -6,7 +6,17 @@ export type BudgetReservation = {
   usedCents  : number;
 };
 
+export type TeamBudgetOverview = {
+  teamId            : string;
+  teamName          : string;
+  // Null when the team has no budget
+  monthlyLimitCents : number | null;
+  usedCents         : number;
+};
+
 export interface ITeamBudgetRepository {
+  // The teams of the user, with the limit and what each used in the month. Only the teams the user belongs to.
+  findForUser(userId: string, tenantId: string, periodStart: Date): Promise<TeamBudgetOverview[]>;
   // The monthly limit of the team, or null when it has no budget
   findLimit(teamId: string, tx?: Transaction): Promise<number | null>;
   // Adds the cost to the usage of the month only if the total stays within the limit, in one atomic step.

@@ -21,7 +21,7 @@ describe('ModelAdapterService', () => {
     const first = await adapter.complete({ taskType: 'summarize', inputLength: 36 });
 
     expect(await adapter.complete({ taskType: 'summarize', inputLength: 36 })).toBe(first);
-    expect(first).toBe('[orbita-lite] Simulated answer for a summarize task over 36 characters.');
+    expect(first).toBe('[orbita-lite] Resposta simulada para uma tarefa de resumo com 36 caracteres.');
   });
 
   it('should give each model its own adapter', () => {

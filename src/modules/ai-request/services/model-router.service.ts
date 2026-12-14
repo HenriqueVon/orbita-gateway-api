@@ -21,9 +21,9 @@ export class ModelRouterService {
     const threshold = env.routing.complexityThreshold;
 
     if (complexity >= threshold) {
-      return { model: 'orbita-pro', complexity, reason: `complexity ${complexity} >= ${threshold}: advanced model` };
+      return { model: 'orbita-pro', complexity, reason: `complexidade ${complexity} >= ${threshold}: modelo avançado` };
     }
 
-    return { model: 'orbita-lite', complexity, reason: `complexity ${complexity} < ${threshold}: economic model` };
+    return { model: 'orbita-lite', complexity, reason: `complexidade ${complexity} < ${threshold}: modelo econômico` };
   }
 }
