@@ -9,6 +9,9 @@ O que o template protege, o que ele deliberadamente não protege e o que um proj
 | API key em toda rota, exceto `/health` | `api-key.middleware.ts`, montado antes das rotas | Só chega à API quem conhece a chave. `401` sem o header, `403` com uma chave errada. |
 | Comparação que não vaza a chave | `safe-compare.ts` | A chave é comparada pelo hash SHA-256 com `crypto.timingSafeEqual`, então nem o conteúdo nem o comprimento dela podem ser descobertos pelo tempo de resposta. |
 | Força da chave | `config/env.ts` | A aplicação não inicia com uma `API_KEY` menor que 16 caracteres. O `npm run init` gera 64 caracteres hexadecimais. |
+| Sessões de usuário | módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)) | Senhas em Argon2id; o refresh token guardado só como SHA-256 e trocado a cada uso, com o reuso encerrando a sessão; a sessão consultada a cada pedido, então o logout vale na hora. |
+| Limite de logins com falha | `LoginIdentityUseCase`, `rate_limit_counters` | Cinco falhas por e-mail em 15 minutos bloqueiam o e-mail até o fim da janela, com `429` e `Retry-After`; o e-mail é guardado só como hash. |
+| Força do segredo dos tokens | `config/env.ts` | A aplicação não inicia com um `JWT_SECRET` menor que 32 caracteres. |
 | Validação de entrada | `validateRequest` + schemas Zod estritos | Campos desconhecidos e valores inválidos são recusados com `400` antes de qualquer código executar. |
 | Limite de tamanho do body | `express.json()` | Bodies acima de 100 KB são recusados com `413`. |
 | Limite de requisições | `serverless.yml` (throttle do API Gateway) | Um teto global de requisições por segundo; acima dele a AWS responde `429` antes de o Lambda executar. |
@@ -41,7 +44,7 @@ Se a janela não for aceitável, estenda o `api-key.middleware.ts` e o `config/e
 
 ## O que um projeto deve adicionar antes de lidar com dados reais
 
-- Autenticação e autorização por usuário, se a API servir dados de usuários.
+- Autorização por recurso além do tenant e do `role`, se a API servir dados mais sensíveis; e a limpeza de sessões e contadores expirados.
 - Um **usuário de banco com privilégio mínimo** para a aplicação (leitura e escrita apenas nas suas tabelas), distinto do usuário que roda as migrations (`DIRECT_DATABASE_URL`, que precisa de direitos sobre o schema).
 - TLS até o banco de dados, e o banco fora da internet pública sempre que possível.
 - Uma política de retenção para os logs: eles guardam paths, status codes e mensagens de erro, e podem guardar identificadores dentro das mensagens.

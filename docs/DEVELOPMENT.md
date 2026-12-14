@@ -1,4 +1,4 @@
-# Guia de desenvolvimento do My Service API
+# Guia de desenvolvimento do Órbita Gateway API
 
 Como trabalhar neste repositório usando os padrões que o código já segue. Ele complementa o [ARCHITECTURE.md](ARCHITECTURE.md), que descreve *o que* é a arquitetura, e o [CONVENTIONS.md](CONVENTIONS.md), que lista as regras.
 
@@ -12,7 +12,7 @@ Como trabalhar neste repositório usando os padrões que o código já segue. El
 |---|---|
 | **Node.js 24** | `.nvmrc`, o CI (`node-version: 24`) e o runtime do Lambda (`nodejs24.x`) concordam. |
 | **npm** | O `package-lock.json` é commitado e o CI instala com `npm ci`. |
-| **PostgreSQL** | `docker compose up -d` inicia um PostgreSQL 17 local (`docker-compose.yml`) com os três bancos para os quais o `.env.example` aponta: o banco da aplicação, o banco shadow do `prisma migrate dev` e o banco `_test` dos testes de integração. A porta é vinculada a `127.0.0.1`. Se a porta 5432 estiver ocupada na sua máquina, defina `DB_PORT` no `.env` e use a mesma porta nas três URLs. Qualquer outro PostgreSQL também funciona (crie você mesmo os bancos shadow e de teste). `docker compose down` o para e mantém os dados; `docker compose down -v` também apaga os dados. Os bancos extras só são criados quando o volume de dados é criado: para um volume que já existe, rode os comandos `CREATE DATABASE` de `docker/initdb/01-shadow-database.sql` com `docker compose exec db psql -U user -d my_service_api`. |
+| **PostgreSQL** | `docker compose up -d` inicia um PostgreSQL 17 local (`docker-compose.yml`) com os três bancos para os quais o `.env.example` aponta: o banco da aplicação, o banco shadow do `prisma migrate dev` e o banco `_test` dos testes de integração. A porta é vinculada a `127.0.0.1`. Se a porta 5432 estiver ocupada na sua máquina, defina `DB_PORT` no `.env` e use a mesma porta nas três URLs. Qualquer outro PostgreSQL também funciona (crie você mesmo os bancos shadow e de teste). `docker compose down` o para e mantém os dados; `docker compose down -v` também apaga os dados. Os bancos extras só são criados quando o volume de dados é criado: para um volume que já existe, rode os comandos `CREATE DATABASE` de `docker/initdb/01-shadow-database.sql` com `docker compose exec db psql -U user -d orbita_gateway_api`. |
 
 ### Instalar e configurar
 
@@ -27,6 +27,12 @@ Crie o `.env` a partir de [`.env.example`](../.env.example) e defina `API_KEY` c
 | `NODE_ENV` | `config/env.ts`, `serverless.yml` | opcional (padrão `development`) | `development` habilita o log de queries do Prisma. `production` desabilita o `/docs`. |
 | `PORT` | `config/env.ts` | opcional (padrão `3000`) | Usada pelo `npm run dev`. |
 | `API_KEY` | `config/env.ts` | **obrigatória**, pelo menos 16 caracteres | Os clientes a enviam como `x-api-key`. Use um valor longo e aleatório; a aplicação não inicia com um menor. |
+| `JWT_SECRET` | `config/env.ts` | **obrigatória**, pelo menos 32 caracteres | Assina os tokens de acesso (HS256). Use um valor longo e aleatório; trocá-lo invalida todo token de acesso emitido, e os usuários renovam pelo refresh. |
+| `ACCESS_TOKEN_TTL_SECONDS` | `config/env.ts` | opcional (padrão `900`, de 60 a 3600) | Tempo de vida do token de acesso. |
+| `SESSION_TTL_SECONDS` | `config/env.ts` | opcional (padrão `604800`, de 3600 a 2592000) | Tempo de vida da sessão. O refresh não o estende. |
+| `ROUTING_COMPLEXITY_THRESHOLD` | `config/env.ts` | opcional (padrão `3`, de 1 a 10) | Complexidade a partir da qual um pedido vai para o modelo avançado. Veja o [DOMAIN.md](DOMAIN.md#32-pedidos-à-ia). |
+| `ADAPTER_TIMEOUT_MS` | `config/env.ts` | opcional (padrão `10000`, de 50 a 60000) | Quanto um modelo pode demorar antes de o pedido falhar com `504` e a reserva de orçamento ser devolvida. Os testes de integração usam `300`. |
+| `SEED_PASSWORD` | `src/scripts/seed.ts` | usada pelo `npm run seed` | Senha de todo usuário de demonstração, com pelo menos 12 caracteres. O seed também cria os orçamentos de demonstração; rodá-lo de novo redefine os limites, nunca o que as equipes já gastaram no mês. Não é lida pela aplicação e nunca é impressa. |
 | `DATABASE_URL` | `config/env.ts`, `prisma.config.ts` | **obrigatória** | A inicialização da aplicação falha sem ela. |
 | `SHADOW_DATABASE_URL` | `prisma.config.ts` | usada pela CLI do Prisma | Necessária para o `prisma migrate dev`. Não é lida pela aplicação. |
 | `TEST_DATABASE_URL` | `src/test/integration/` | usada pelo `npm run test:integration` | Um banco cujo nome termina em `_test`: os testes esvaziam todas as tabelas e recusam qualquer outro nome. Não é lida pela aplicação. |
@@ -240,7 +246,7 @@ Como a suíte de integração funciona:
 - As specs compartilham o banco, então rodam um arquivo por vez; escreva cada teste para começar de um banco vazio e não depender de outro.
 - No CI, o job `integration` as executa contra um service container de PostgreSQL, e uma falha interrompe as migrations e o deploy.
 
-Padrões a seguir: `src/modules/example/__tests__/` (inclusive os arquivos `*.integration.spec.ts`) e [CONVENTIONS.md §14](CONVENTIONS.md#14-testes). As specs unitárias definem valores de teste de `DATABASE_URL` e `API_KEY` em `src/test/setup.ts`, então nunca leem o seu `.env`.
+Padrões a seguir: `src/modules/example/__tests__/` (inclusive os arquivos `*.integration.spec.ts`) e [CONVENTIONS.md §14](CONVENTIONS.md#14-testes). As specs unitárias definem valores de teste de `DATABASE_URL`, `API_KEY` e `JWT_SECRET` em `src/test/setup.ts`, então nunca leem o seu `.env`.
 
 Os testes não cobrem os seus dados existentes, o desempenho de uma query nem o comportamento com muitos containers do Lambda ao mesmo tempo ([SERVERLESS.md](SERVERLESS.md)).
 
@@ -266,6 +272,7 @@ Configure uma vez por projeto, em GitHub → Settings → Environments (`dev` e 
 | Secret | `DATABASE_URL` | Connection string que o Lambda usa (um endpoint com pool serve) |
 | Secret | `DIRECT_DATABASE_URL` | Connection string direta para o `prisma migrate deploy`: um pooler como o PgBouncer pode quebrar o schema engine. Sem um pooler, use o mesmo valor de `DATABASE_URL`. |
 | Secret | `API_KEY` | O valor que os clientes enviam como `x-api-key` |
+| Secret | `JWT_SECRET` | Assina os tokens de acesso; um valor aleatório diferente por stage |
 
 O primeiro deploy de um stage precisa do bucket S3 nomeado em `provider.deploymentBucket` (`<service>-deployments-<stage>`). Se o Serverless informar que ele não existe, crie-o uma vez por stage (privado, com criptografia).
 
@@ -327,6 +334,9 @@ Uma migration ou um deploy que chega ao `prd` por um merge acidental é difícil
    - **Conhecidos:** três achados na cadeia da CLI do Prisma (`effect` → `@prisma/config` → `prisma`). O `npm audit` os conta porque o `@prisma/client` lista o `prisma` como peer, mas o bundle do Lambda não importa nenhum deles, e a única correção que ele oferece faz downgrade do `prisma` para a 6.12. Trate-os como conhecidos até o Prisma lançar uma correção, e não rode `npm audit fix --force`.
    - **Qualquer outra coisa** é nova: reporte-a e corrija o que tiver correção mudando apenas o lockfile, no Linux como na armadilha 23: `npm audit fix --omit=dev --package-lock-only` no mesmo tipo de container. Sem `--omit=dev` ele também muda as ferramentas de desenvolvimento.
 25. **O DMMF de runtime do Prisma 7 não lista enums.** O `Prisma.dmmf.datamodel.enums` é vazio (e também não descreve constraints unique), então uma spec que o percorre não verifica nada e passa. Leia os enums de `$Enums` de `@prisma/client` (`Object.keys($Enums.Status)`), como o `docs-coverage.spec.ts` faz.
+26. **O `openapi-document.spec.ts` presume CRUD.** Ele espera 201 em todo POST, só a API key como segurança, o `Unauthorized` como 401, um 400 em toda operação e um schema de resposta para cada model do Prisma. Uma operação fora desse padrão (as rotas de `/auth`, um model que nunca é devolvido como está) entra nas listas comentadas do topo da spec (`SUCCESS_STATUS_BY_OPERATION`, `BEARER_OPERATIONS`, `INTERNAL_MODELS`...), não em um `if` no meio de um teste.
+27. **Um schema Zod com `.pipe()` perde o formato no OpenAPI.** O `z.string().trim().toLowerCase().pipe(z.email())` normaliza antes de validar, mas o documento gerado mostra só `type: string`, sem `format` nem `maxLength`. Declare-os com `.openapi({ type: 'string', format: 'email', maxLength: 254 })`, como em `login.schema.ts`. Normalize antes do `z.email()`: sem isso, um e-mail com maiúsculas ou espaços recebe 400 em vez de ser aceito.
+28. **Uma chave estrangeira composta com uma coluna nula não é conferida.** O PostgreSQL usa `MATCH SIMPLE`: se qualquer coluna da chave é nula, a linha passa sem checar nada. O `AuditLog` usa isso de propósito (`team_id` nulo no acesso negado, com a FK `(team_id, tenant_id)` conferindo o resto), mas só porque um CHECK `(team_id IS NULL) = (status = 'TEAM_ACCESS_DENIED')` fecha o buraco. Sem um CHECK assim, uma coluna opcional numa FK composta deixa o isolamento entre tenants sem garantia.
 
 ---
 

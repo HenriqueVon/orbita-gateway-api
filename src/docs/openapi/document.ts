@@ -17,9 +17,9 @@ export function createOpenApiDocument() {
     openapi: '3.0.0',
 
     info: {
-      title       : 'My Service API',
+      title       : 'Órbita Gateway API',
       version     : '1.0.0',
-      description : 'My Service API documentation.\n\nEvery response, success or error, carries an `x-request-id` header with the id of the request in the logs of this API. A caller may send its own `x-request-id` (letters, digits, dot, underscore and hyphen, up to 100 characters) to correlate its logs; on AWS the API Gateway request id is used instead.\n\nAbove the throttle of the whole API (set in `serverless.yml`), API Gateway answers `429` before this API runs: that response is not produced by this API and carries neither its body nor its `x-request-id`.',
+      description : 'Órbita Gateway API documentation.\n\nEvery response, success or error, carries an `x-request-id` header with the id of the request in the logs of this API. A caller may send its own `x-request-id` (letters, digits, dot, underscore and hyphen, up to 100 characters) to correlate its logs; on AWS the API Gateway request id is used instead.\n\nAbove the throttle of the whole API (set in `serverless.yml`), API Gateway answers `429` before this API runs: that response is not produced by this API and carries neither its body nor its `x-request-id`.',
     },
 
     tags: openApiTags,

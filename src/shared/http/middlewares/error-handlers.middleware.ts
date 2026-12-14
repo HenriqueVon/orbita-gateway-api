@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { AppError, BadRequestError, PayloadTooLargeError } from '../../errors/app-error';
+import { AppError, BadRequestError, PayloadTooLargeError, TooManyRequestsError } from '../../errors/app-error';
 import { errorFields, logger } from '../../logging/logger';
 
 // Errors raised by the JSON body parser (express.json()) carry a `type`; any other type stays unexpected
@@ -30,6 +30,10 @@ export function errorHandler(
 
   if (err instanceof AppError) {
     logger.warn('app_error', { requestId, status: err.statusCode, code: err.code, message: err.message, method, path });
+
+    if (err instanceof TooManyRequestsError) {
+      res.setHeader('Retry-After', String(err.retryAfterSeconds));
+    }
 
     return res.status(err.statusCode).json({
       message : err.message,

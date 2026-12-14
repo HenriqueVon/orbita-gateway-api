@@ -1,5 +1,5 @@
 {
-  "name": "my-service-api",
+  "name": "orbita-gateway-api",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,7 +8,6 @@
   },
   "scripts": {
     "prepare": "node scripts/setup-hooks.mjs",
-    "init": "node scripts/init.mjs",
     "check:ts": "tsc --noEmit",
     "offline": "serverless offline --noTimeout --reloadHandler",
     "dev": "concurrently -k \"tsc --noEmit --watch\" \"tsx watch src/local.ts\"",
@@ -26,6 +25,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:prod": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
+    "seed": "tsx src/scripts/seed.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest --watch",
@@ -33,9 +33,11 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "express": "^4.22.1",
+    "jose": "^6.3.1",
     "reflect-metadata": "^0.2.2",
     "serverless-http": "^4.0.0",
     "swagger-ui-express": "^5.0.1",

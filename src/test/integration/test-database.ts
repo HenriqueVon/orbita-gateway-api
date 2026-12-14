@@ -1,7 +1,7 @@
 import 'dotenv/config';
 
 // The integration tests delete every row of every table, so they must never reach a database that holds
-// anything else: the database name has to end with `_test` (docker-compose.yml creates `my_service_api_test`).
+// anything else: the database name has to end with `_test` (docker-compose.yml creates `orbita_gateway_api_test`).
 export function testDatabaseUrl(): string {
   const url = process.env.TEST_DATABASE_URL;
 

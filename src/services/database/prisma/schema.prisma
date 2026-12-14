@@ -9,14 +9,190 @@ datasource db {
 // Every model has id, createdAt and updatedAt; tables are plural snake_case (@@map) and multi-word
 // columns use @map. See docs/CONVENTIONS.md, section "Database and Prisma".
 
-// @template:example:start
-model Example {
+// Identity (ADR 0007): a tenant is a client company; each user belongs to exactly one tenant, and
+// teams group the users of one tenant. The composite keys (id, tenantId) let team_members reference a
+// team and a user of the same tenant, so the database refuses a member from another tenant.
+
+enum UserRole {
+  MEMBER
+  TENANT_ADMIN
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String   @unique @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users     User[]
+  teams     Team[]
+  auditLogs AuditLog[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String   @map("tenant_id")
+  // Stored trimmed and lowercased: the login looks it up the same way
+  email        String   @unique @db.VarChar(254)
+  name         String   @db.VarChar(100)
+  // Argon2id, in its encoded format
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole @default(MEMBER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  sessions    Session[]
+  teamMembers TeamMember[]
+  auditLogs   AuditLog[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  members   TeamMember[]
+  budget    TeamBudget?
+  auditLogs AuditLog[]
+
+  @@unique([tenantId, name])
+  @@unique([id, tenantId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  teamId    String   @map("team_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  team Team @relation(fields: [teamId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  user User @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+// The monthly limit of a team, in whole cents. A team without a row has no budget, and its requests are
+// refused. The month is the UTC calendar month. The CHECK (limit > 0) is in the migration.
+model TeamBudget {
+  id                String   @id @default(cuid())
+  tenantId          String   @map("tenant_id")
+  teamId            String   @unique @map("team_id")
+  monthlyLimitCents Int      @map("monthly_limit_cents")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  team   Team              @relation(fields: [teamId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  usages TeamBudgetUsage[]
+
+  @@unique([teamId, tenantId])
+  @@index([tenantId])
+  @@map("team_budgets")
+}
+
+// What a team used in one UTC month, in whole cents. A request reserves its cost with one conditional
+// UPDATE that refuses to pass the limit (see TeamBudgetRepository and docs/adr/0008). The CHECK
+// (used >= 0) is in the migration.
+model TeamBudgetUsage {
   id          String   @id @default(cuid())
-  name        String   @unique @db.VarChar(100)
-  description String?  @db.VarChar(255)
+  teamId      String   @map("team_id")
+  periodStart DateTime @map("period_start") @db.Date
+  usedCents   Int      @default(0) @map("used_cents")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  @@map("examples")
+  budget TeamBudget @relation(fields: [teamId], references: [teamId], onDelete: Cascade)
+
+  @@unique([teamId, periodStart])
+  @@map("team_budget_usages")
 }
-// @template:example:end
+
+// The outcome of a request to the gateway. A request that reaches the model is written PENDING together with
+// its budget reservation, and completed once the model answers or fails; every other outcome is written
+// final. A row left PENDING is a request whose process stopped in between.
+enum AuditStatus {
+  PENDING
+  SUCCESS
+  BUDGET_EXCEEDED
+  BUDGET_NOT_CONFIGURED
+  MODEL_TIMEOUT
+  MODEL_ERROR
+  TEAM_ACCESS_DENIED
+}
+
+// One row per request to the gateway: who, when, which model and what it cost, never the prompt or the
+// answer. Append-only: the only change a row accepts is PENDING to its final status, and nothing is deleted
+// (a trigger in the migration enforces it; the CHECKs on the status are there too). The foreign keys
+// RESTRICT, so a team or user with a trail cannot be deleted. A request for a team the user is not in has
+// no team: the id the caller sent is not stored.
+model AuditLog {
+  id          String      @id @default(cuid())
+  tenantId    String      @map("tenant_id")
+  teamId      String?     @map("team_id")
+  userId      String      @map("user_id")
+  status      AuditStatus
+  taskType    String      @map("task_type") @db.VarChar(20)
+  // Null when the request was refused before the router chose a model
+  model       String?     @db.VarChar(30)
+  complexity  Int?
+  inputLength Int         @map("input_length")
+  // What the request cost: the reservation while PENDING, what was charged once it is final (0 when refused or released)
+  costCents   Int         @default(0) @map("cost_cents")
+  // The instant of the request, in UTC
+  createdAt   DateTime    @default(now()) @map("created_at")
+  completedAt DateTime?   @map("completed_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  team   Team?  @relation(fields: [teamId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([teamId])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+// A login. The refresh token is "<id>.<secret>"; only the SHA-256 of the secret is stored, and each
+// refresh replaces it. The session never outlives expiresAt: a refresh does not extend it.
+model Session {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  refreshTokenHash String    @map("refresh_token_hash") @db.VarChar(64)
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Fixed-window counters of the login rate limit. The key is the SHA-256 of the counted value and the
+// window, so no email is stored.
+model RateLimitCounter {
+  id        String   @id @default(cuid())
+  key       String   @unique @db.VarChar(64)
+  count     Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([expiresAt])
+  @@map("rate_limit_counters")
+}

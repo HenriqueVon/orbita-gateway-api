@@ -16,6 +16,21 @@ const envSchema = z.object({
 
   API_KEY: z.string({ error: 'is required' }).min(16, 'must have at least 16 characters'),
 
+  // Signs the access tokens (HS256). A long random value, at least 32 characters.
+  JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must have at least 32 characters'),
+
+  // Lifetime of an access token, in seconds (default 15 minutes)
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number({ error: 'must be a number' }).int().min(60).max(3600).default(900),
+
+  // Lifetime of a session, in seconds (default 7 days). A refresh never extends it.
+  // Complexity from which a request goes to the advanced model (see ModelRouterService)
+  ROUTING_COMPLEXITY_THRESHOLD: z.coerce.number({ error: 'must be a number' }).int().min(1).max(10).default(3),
+
+  // How long a model adapter may take before the request fails and its budget reservation is released
+  ADAPTER_TIMEOUT_MS: z.coerce.number({ error: 'must be a number' }).int().min(50).max(60000).default(10000),
+
+  SESSION_TTL_SECONDS: z.coerce.number({ error: 'must be a number' }).int().min(3600).max(2592000).default(604800),
+
   DOCS_ENABLED: z.enum(['true', 'false'], { error: 'must be true or false' }).default('false').transform((value) => value === 'true'),
 });
 
@@ -41,6 +56,15 @@ export function parseEnv(source: NodeJS.ProcessEnv) {
     dbPoolMax   : values.DB_POOL_MAX,
     apiKey      : values.API_KEY,
     docsEnabled : values.DOCS_ENABLED,
+    auth        : {
+      jwtSecret             : values.JWT_SECRET,
+      accessTokenTtlSeconds : values.ACCESS_TOKEN_TTL_SECONDS,
+      sessionTtlSeconds     : values.SESSION_TTL_SECONDS,
+    },
+    routing: {
+      complexityThreshold : values.ROUTING_COMPLEXITY_THRESHOLD,
+      adapterTimeoutMs    : values.ADAPTER_TIMEOUT_MS,
+    },
   } as const;
 }
 

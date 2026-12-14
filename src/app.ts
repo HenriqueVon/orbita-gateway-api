@@ -21,7 +21,7 @@ app.use(requestContainerMiddleware);
 
 // Public liveness check, mounted before the API key middleware
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'my-service-api' });
+  res.json({ ok: true, service: 'orbita-gateway-api' });
 });
 
 app.use(apiKeyMiddleware); // Global API key enforcement: every endpoint after this line is protected
