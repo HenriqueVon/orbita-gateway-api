@@ -11,6 +11,9 @@ import { ModelAdapterService, type ModelAdapter } from '../services/model-adapte
 // Synthetic values only
 const PASSWORD = 'a-synthetic-password-for-tests';
 
+// A code review of 1,000 characters is the smallest one the advanced model takes: complexity 2 + 1, 15 cents
+const LONG_CODE = 'x'.repeat(1000);
+
 const send = (accessToken: string | null, body: object) => {
   const call = request(app).post('/v1/api/ai/requests').set('x-api-key', env.apiKey);
   return (accessToken ? call.set('authorization', `Bearer ${accessToken}`) : call).send(body);
@@ -91,7 +94,7 @@ describe('AI requests API (PostgreSQL)', () => {
 
     it('should write the refused requests too, charging nothing', async () => {
       await setLimit(ids.teamA, 10);
-      await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' });
+      await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE });
       await send(ana, { teamId: ids.teamA2, taskType: 'classify', input: 'x' });
 
       expect((await trail(ids.teamA)).map((row) => [row.status, row.costCents])).toEqual([['BUDGET_EXCEEDED', 0]]);
@@ -144,7 +147,7 @@ describe('AI requests API (PostgreSQL)', () => {
     it('should write exactly one final row per request when many arrive at once, with the charged cost adding up to the usage', async () => {
       await setLimit(ids.teamA, 150);
 
-      await Promise.all(Array.from({ length: 40 }, () => send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' })));
+      await Promise.all(Array.from({ length: 40 }, () => send(ana, { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE })));
 
       const rows = await trail(ids.teamA);
       expect(rows).toHaveLength(40);
@@ -155,19 +158,85 @@ describe('AI requests API (PostgreSQL)', () => {
     });
   });
 
+  describe('team budgets', () => {
+    const budgets = (accessToken: string | null) => {
+      const call = request(app).get('/v1/api/ai/budgets').set('x-api-key', env.apiKey);
+      return accessToken ? call.set('authorization', `Bearer ${accessToken}`) : call;
+    };
+
+    it('should answer the teams of the user with the limit, what was used and what is left', async () => {
+      await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
+
+      const res = await budgets(ana);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        items: [{ teamId: ids.teamA, teamName: 'Sales', limitCents: 1000, usedCents: 3, remainingCents: 997, warning: false }],
+      });
+    });
+
+    it('should show a team that has not spent anything, and warn from 80%', async () => {
+      expect((await budgets(ana)).body.items[0]).toMatchObject({ usedCents: 0, remainingCents: 1000, warning: false });
+
+      await setLimit(ids.teamA, 15);
+      await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE });
+
+      expect((await budgets(ana)).body.items[0]).toMatchObject({ limitCents: 15, usedCents: 15, remainingCents: 0, warning: true });
+    });
+
+    it('should show a team without a budget with a null limit', async () => {
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: 'ana@example.com' } });
+      await prisma.teamMember.create({ data: { tenantId: ids.tenantA, teamId: ids.teamA2, userId: user.id } });
+
+      const res = await budgets(ana);
+
+      expect(res.body.items.map((item: any) => [item.teamName, item.limitCents])).toEqual([['Backend', null], ['Sales', 1000]]);
+      expect(res.body.items[0]).toMatchObject({ remainingCents: null, warning: false });
+    });
+
+    it('should never show a team of another user or of another tenant, and nothing of what the others used', async () => {
+      await send(bruno, { teamId: ids.teamB, taskType: 'classify', input: 'x' });
+
+      const own = await budgets(ana);
+      const brunos = await budgets(bruno);
+
+      expect(own.body.items.map((item: any) => item.teamId)).toEqual([ids.teamA]);
+      expect(own.body.items[0].usedCents).toBe(0);
+      expect(brunos.body.items.map((item: any) => [item.teamId, item.usedCents])).toEqual([[ids.teamB, 3]]);
+    });
+
+    it('should start the month with nothing used, whatever the last month spent', async () => {
+      const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1));
+      await prisma.teamBudgetUsage.create({ data: { teamId: ids.teamA, periodStart: lastMonth, usedCents: 900 } });
+
+      expect((await budgets(ana)).body.items[0]).toMatchObject({ usedCents: 0, remainingCents: 1000 });
+    });
+
+    it('should not charge, reserve or audit anything', async () => {
+      await budgets(ana);
+
+      expect(await prisma.teamBudgetUsage.count()).toBe(0);
+      expect(await prisma.auditLog.count()).toBe(0);
+    });
+
+    it('should require the access token', async () => {
+      expect((await budgets(null)).status).toBe(401);
+    });
+  });
+
   describe('budget', () => {
     it('should charge each request to the team and answer the budget', async () => {
       await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
-      const res = await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' });
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE });
 
       expect(res.body.budget).toEqual({ limitCents: 1000, usedCents: 18, remainingCents: 982, warning: false });
       expect(await usedCents(ids.teamA)).toBe(18);
     });
 
     it('should warn from 80% of the limit and block the request that would pass it, charging nothing', async () => {
-      // review-code of up to 1,000 characters: 15 cents. 15 x 4 = 60 of 70
+      // review-code of 1,000 characters: 15 cents. 15 x 4 = 60 of 70
       await setLimit(ids.teamA, 70);
-      const body = { teamId: ids.teamA, taskType: 'review-code', input: 'x' };
+      const body = { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE };
 
       const answers = [];
       for (let i = 0; i < 4; i++) answers.push(await send(ana, body));
@@ -211,7 +280,7 @@ describe('AI requests API (PostgreSQL)', () => {
       await setLimit(ids.teamA, 150);
 
       const results = await Promise.all(Array.from({ length: 40 }, () =>
-        send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' })));
+        send(ana, { teamId: ids.teamA, taskType: 'review-code', input: LONG_CODE })));
 
       expect(results.filter((res) => res.status === 200)).toHaveLength(10);
       expect(results.filter((res) => res.status === 429)).toHaveLength(30);
@@ -228,8 +297,8 @@ describe('AI requests API (PostgreSQL)', () => {
     expect(simple.status).toBe(200);
     expect(simple.body).toMatchObject({ model: 'orbita-lite', complexity: 1, costCents: 3 });
     expect(demanding.status).toBe(200);
-    expect(demanding.body).toMatchObject({ model: 'orbita-pro', complexity: 5, costCents: 25 });
-    expect(demanding.body.reason).toBe('complexity 5 >= 3: advanced model');
+    expect(demanding.body).toMatchObject({ model: 'orbita-pro', complexity: 4, costCents: 25 });
+    expect(demanding.body.reason).toBe('complexidade 4 >= 3: modelo avançado');
   });
 
   it('should answer the same for the same request, apart from the budget it used', async () => {

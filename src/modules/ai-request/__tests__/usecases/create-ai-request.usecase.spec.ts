@@ -54,7 +54,7 @@ describe('CreateAiRequestUseCase', () => {
       status      : 'PENDING',
       taskType    : 'review-code',
       model       : 'orbita-pro',
-      complexity  : 4,
+      complexity  : 3,
       inputLength : 1500,
       costCents   : 20,
     }, tx);
@@ -63,10 +63,10 @@ describe('CreateAiRequestUseCase', () => {
       teamId     : 'team-1',
       taskType   : 'review-code',
       model      : 'orbita-pro',
-      complexity : 4,
-      reason     : 'complexity 4 >= 3: advanced model',
+      complexity : 3,
+      reason     : 'complexidade 3 >= 3: modelo avançado',
       costCents  : 20,
-      output     : '[orbita-pro] Simulated answer for a review-code task over 1500 characters.',
+      output     : '[orbita-pro] Resposta simulada para uma tarefa de revisão de código com 1500 caracteres.',
       budget     : { limitCents: 500, usedCents: 120, remainingCents: 380, warning: false },
     });
   });

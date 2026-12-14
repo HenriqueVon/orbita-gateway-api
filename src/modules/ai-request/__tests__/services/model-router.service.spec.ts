@@ -14,8 +14,10 @@ describe('ModelRouterService', () => {
     ['draft', 100, 2, 'orbita-lite'],
     ['draft', 1000, 3, 'orbita-pro'],
     ['classify', 2000, 3, 'orbita-pro'],
-    ['review-code', 100, 3, 'orbita-pro'],
-    ['review-code', 50000, 6, 'orbita-pro'],
+    ['review-code', 100, 2, 'orbita-lite'],
+    ['review-code', 999, 2, 'orbita-lite'],
+    ['review-code', 1000, 3, 'orbita-pro'],
+    ['review-code', 50000, 5, 'orbita-pro'],
   ])('should send a %s of %i characters, complexity %i, to %s', (taskType, length, complexity, model) => {
     const decision = sut.route(taskType as (typeof TASK_TYPES)[number], 'a'.repeat(length));
 
@@ -28,8 +30,8 @@ describe('ModelRouterService', () => {
   });
 
   it('should state the reason with the complexity and the threshold', () => {
-    expect(sut.route('classify', 'x').reason).toBe(`complexity 1 < ${threshold}: economic model`);
-    expect(sut.route('review-code', 'x').reason).toBe(`complexity 3 >= ${threshold}: advanced model`);
+    expect(sut.route('classify', 'x').reason).toBe(`complexidade 1 < ${threshold}: modelo econômico`);
+    expect(sut.route('review-code', 'x'.repeat(1000)).reason).toBe(`complexidade 3 >= ${threshold}: modelo avançado`);
   });
 
   it('should decide only from the type and the size, not from the content', () => {

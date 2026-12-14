@@ -23,5 +23,5 @@ export const TASK_BASE_COMPLEXITY: Record<TaskType, number> = {
   'classify'    : 1,
   'summarize'   : 1,
   'draft'       : 2,
-  'review-code' : 3,
+  'review-code' : 2,
 };

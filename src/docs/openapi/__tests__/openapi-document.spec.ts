@@ -30,7 +30,7 @@ const SUCCESS_STATUS_BY_OPERATION: Record<string, string> = {
 };
 
 // Operations behind the authenticate middleware of the identity module: the access token on top of the API key
-const BEARER_OPERATIONS = ['GET /auth/me', 'POST /ai/requests', 'GET /audit-logs'];
+const BEARER_OPERATIONS = ['GET /auth/me', 'POST /ai/requests', 'GET /ai/budgets', 'GET /audit-logs'];
 
 // Operations that answer 404 for a record that is not the caller's, although their path has no {id}
 const NOT_FOUND_WITHOUT_ID = ['POST /ai/requests'];

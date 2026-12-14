@@ -1,6 +1,6 @@
 import { apiKeyAuth, bearerAuth, openApiRegistry } from '@docs/openapi/registry';
 import { globalErrorResponses, responseRef } from '@docs/openapi/responses';
-import { createAiRequestSchema, aiRequestResponseSchema } from './schemas';
+import { createAiRequestSchema, aiRequestResponseSchema, teamBudgetsResponseSchema } from './schemas';
 
 const createAiRequestInput = openApiRegistry.register('CreateAiRequestInput', createAiRequestSchema);
 
@@ -41,9 +41,9 @@ openApiRegistry.registerPath({
             taskType   : 'summarize',
             model      : 'orbita-lite',
             complexity : 1,
-            reason     : 'complexity 1 < 3: economic model',
+            reason     : 'complexidade 1 < 3: modelo econômico',
             costCents  : 3,
-            output     : '[orbita-lite] Simulated answer for a summarize task over 36 characters.',
+            output     : '[orbita-lite] Resposta simulada para uma tarefa de resumo com 36 caracteres.',
             budget     : { limitCents: 500, usedCents: 403, remainingCents: 97, warning: true },
           },
         },
@@ -56,5 +56,33 @@ openApiRegistry.registerPath({
     404 : responseRef('NotFound'),
     429 : responseRef('BudgetExceeded'),
     504 : responseRef('ModelTimeout'),
+  },
+});
+
+openApiRegistry.registerPath({
+  method      : 'get',
+  path        : '/ai/budgets',
+  tags        : ['AI requests'],
+  summary     : 'The monthly budget of each team of the user',
+  description : 'For each team the user belongs to: the monthly limit, what the team spent this UTC month, what is left and whether the spending reached 80% of the limit. A team without a budget has a null limit and a null remainder, and its requests are refused. It only reads: it reserves nothing and writes nothing to the audit trail.',
+  operationId : 'listTeamBudgets',
+  security    : [{ [apiKeyAuth.name]: [], [bearerAuth.name]: [] }],
+  responses   : {
+    200: {
+      description : 'The budgets of the teams of the user, by team name',
+      content     : {
+        'application/json': {
+          schema  : teamBudgetsResponseSchema,
+          example : {
+            items: [
+              { teamId: 'cm1234567890teamabcdefgh', teamName: 'Atendimento', limitCents: 500, usedCents: 403, remainingCents: 97, warning: true },
+              { teamId: 'cm1234567890teamzyxwvuts', teamName: 'Jurídico', limitCents: null, usedCents: 0, remainingCents: null, warning: false },
+            ],
+          },
+        },
+      },
+    },
+    ...globalErrorResponses,
+    401: responseRef('InvalidAccessToken'),
   },
 });

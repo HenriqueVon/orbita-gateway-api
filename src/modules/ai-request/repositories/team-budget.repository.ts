@@ -1,13 +1,36 @@
 import { randomUUID } from 'node:crypto';
 import { injectable } from 'tsyringe';
+import { prisma } from '@services/database/prisma/prisma.client';
 import { asClient, type Transaction } from '@shared/database/transaction';
-import { BudgetReservation, ITeamBudgetRepository } from './iteam-budget.repository';
+import { BudgetReservation, ITeamBudgetRepository, TeamBudgetOverview } from './iteam-budget.repository';
 
 // The month as a calendar date, so the database never converts it with its own time zone
 const toDate = (periodStart: Date) => periodStart.toISOString().slice(0, 10);
 
 @injectable()
 export class TeamBudgetRepository implements ITeamBudgetRepository {
+  async findForUser(userId: string, tenantId: string, periodStart: Date): Promise<TeamBudgetOverview[]> {
+    const memberships = await prisma.teamMember.findMany({
+      where  : { userId, tenantId },
+      select : { team: { select: { id: true, name: true, budget: { select: { monthlyLimitCents: true } } } } },
+    });
+    const teamIds = memberships.map((membership) => membership.team.id);
+    const usages = await prisma.teamBudgetUsage.findMany({
+      where  : { teamId: { in: teamIds }, periodStart },
+      select : { teamId: true, usedCents: true },
+    });
+    const usedByTeam = new Map(usages.map((usage) => [usage.teamId, usage.usedCents]));
+
+    return memberships
+      .map(({ team }) => ({
+        teamId            : team.id,
+        teamName          : team.name,
+        monthlyLimitCents : team.budget?.monthlyLimitCents ?? null,
+        usedCents         : usedByTeam.get(team.id) ?? 0,
+      }))
+      .sort((a, b) => a.teamName.localeCompare(b.teamName) || a.teamId.localeCompare(b.teamId));
+  }
+
   async findLimit(teamId: string, tx?: Transaction): Promise<number | null> {
     const budget = await asClient(tx).teamBudget.findUnique({
       where  : { teamId },
