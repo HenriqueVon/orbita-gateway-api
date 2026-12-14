@@ -38,6 +38,22 @@ O Gateway de IA da plataforma Órbita: autentica o usuário de uma empresa clien
 | Uma sessão revogada deixa de valer na hora, mesmo com um token de acesso ainda não expirado | Enforced | `authenticateMiddleware` |
 | Só `TENANT_ADMIN` lê a auditoria, e só a do próprio tenant | Stored only | `users.role`; a auditoria chega na fatia S4 |
 
+### 3.2 Pedidos à IA
+
+Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois modelos são simulados: a resposta e o custo dependem só do pedido, então um teste ou uma demonstração vê sempre o mesmo resultado.
+
+| Regra | Status | Onde é aplicada |
+|---|---|---|
+| Só um membro da equipe faz pedidos em nome dela; uma equipe de outro tenant, uma em que o usuário não está e uma que não existe recebem o mesmo `404` | Enforced | `CreateAiRequestUseCase`, `TeamAccessRepository` |
+| O servidor escolhe o modelo a cada pedido; o cliente nunca o indica | Enforced | `ModelRouterService`; o schema recusa campos desconhecidos |
+| Complexidade = base do tipo de tarefa (`classify` 1, `summarize` 1, `draft` 2, `review-code` 3) + 1 a cada 1.000 caracteres da entrada, no máximo 3 | Enforced | `ModelRouterService`, `TASK_BASE_COMPLEXITY` |
+| Complexidade igual ou maior que `ROUTING_COMPLEXITY_THRESHOLD` (padrão 3) vai para o `orbita-pro`; menor, para o `orbita-lite` | Enforced | `ModelRouterService` |
+| A resposta traz o modelo, a complexidade e o motivo | Enforced | `CreateAiRequestUseCase` |
+| Custo em centavos inteiros: `orbita-lite` 2 + 1 por 1.000 caracteres iniciados; `orbita-pro` 10 + 5 por 1.000 caracteres iniciados | Enforced | `ModelAdapterService`, `MODELS` |
+| A entrada tem de 1 a 20.000 caracteres | Enforced | `createAiRequestSchema` |
+| O conteúdo do pedido não é guardado nem devolvido | Enforced | Nada é gravado nesta fatia; a saída simulada não repete a entrada |
+| Orçamento mensal por equipe, auditoria de cada pedido e bloqueio | Open | Fatias S3 e S4 do plano de implementação |
+
 ## 4. Perguntas em aberto
 
 - [ ] 

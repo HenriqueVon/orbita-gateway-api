@@ -23,6 +23,9 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number({ error: 'must be a number' }).int().min(60).max(3600).default(900),
 
   // Lifetime of a session, in seconds (default 7 days). A refresh never extends it.
+  // Complexity from which a request goes to the advanced model (see ModelRouterService)
+  ROUTING_COMPLEXITY_THRESHOLD: z.coerce.number({ error: 'must be a number' }).int().min(1).max(10).default(3),
+
   SESSION_TTL_SECONDS: z.coerce.number({ error: 'must be a number' }).int().min(3600).max(2592000).default(604800),
 
   DOCS_ENABLED: z.enum(['true', 'false'], { error: 'must be true or false' }).default('false').transform((value) => value === 'true'),
@@ -54,6 +57,9 @@ export function parseEnv(source: NodeJS.ProcessEnv) {
       jwtSecret             : values.JWT_SECRET,
       accessTokenTtlSeconds : values.ACCESS_TOKEN_TTL_SECONDS,
       sessionTtlSeconds     : values.SESSION_TTL_SECONDS,
+    },
+    routing: {
+      complexityThreshold: values.ROUTING_COMPLEXITY_THRESHOLD,
     },
   } as const;
 }

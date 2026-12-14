@@ -67,7 +67,7 @@ src/modules/<m>/
 └── __tests__/     <m>.routes.spec.ts  usecases/<operation>-<m>.usecase.spec.ts
 ```
 
-O `src/modules/identity` é o primeiro módulo. Ele não é um CRUD: tem também `services/` (senha, JWT, sessão e limite de logins) e o `authenticate.middleware.ts`, a única coisa que outros módulos importam dele ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)). O código compartilhado fica em `src/shared/`:
+O `src/modules/identity` é o primeiro módulo. Ele não é um CRUD: tem também `services/` (senha, JWT, sessão e limite de logins) e o `authenticate.middleware.ts`, a única coisa que outros módulos importam dele ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)). O `src/modules/ai-request` (pedidos à IA) segue o mesmo desenho: sem tabela própria nesta fatia, ele tem `services/` (o roteador de modelos e os adapters simulados) e um repositório que só confere se o usuário está na equipe. O código compartilhado fica em `src/shared/`:
 
 | Pasta | Conteúdo |
 |---|---|

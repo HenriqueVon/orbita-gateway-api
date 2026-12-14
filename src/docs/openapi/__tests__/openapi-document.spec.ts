@@ -26,10 +26,14 @@ const SUCCESS_STATUS_BY_OPERATION: Record<string, string> = {
   'POST /auth/refresh'    : '200',
   'POST /auth/logout'     : '204',
   'POST /auth/logout-all' : '204',
+  'POST /ai/requests'     : '200',
 };
 
 // Operations behind the authenticate middleware of the identity module: the access token on top of the API key
-const BEARER_OPERATIONS = ['GET /auth/me'];
+const BEARER_OPERATIONS = ['GET /auth/me', 'POST /ai/requests'];
+
+// Operations that answer 404 for a record that is not the caller's, although their path has no {id}
+const NOT_FOUND_WITHOUT_ID = ['POST /ai/requests'];
 
 // The 401 of an operation that checks credentials or tokens says, besides the missing API key, what else it means
 const AUTH_UNAUTHORIZED_RESPONSES = ['InvalidCredentials', 'InvalidRefreshToken', 'InvalidAccessToken'];
@@ -97,7 +101,7 @@ describe('OpenAPI document', () => {
           expect(operation.responses['400'], name).toBeUndefined();
         }
 
-        if (path.includes('{id}')) {
+        if (path.includes('{id}') || NOT_FOUND_WITHOUT_ID.includes(name)) {
           expect(operation.responses['404'], name).toEqual({ $ref: '#/components/responses/NotFound' });
         } else {
           expect(operation.responses['404'], name).toBeUndefined();

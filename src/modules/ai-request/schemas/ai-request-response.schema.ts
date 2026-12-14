@@ -1,0 +1,12 @@
+import { z } from 'zod';
+import { MODEL_IDS, TASK_TYPES } from '../models';
+
+export const aiRequestResponseSchema = z.object({
+  teamId     : z.string(),
+  taskType   : z.enum(TASK_TYPES),
+  model      : z.enum(MODEL_IDS),
+  complexity : z.number().int(),
+  reason     : z.string(),
+  costCents  : z.number().int(),
+  output     : z.string(),
+}).openapi('AiRequestResult');

@@ -33,4 +33,5 @@ Duas exceções às regras do template, assumidas aqui:
 
 - Todo pedido autenticado faz duas leituras por chave primária (a sessão e o usuário). É o preço da revogação imediata.
 - Trocar o `JWT_SECRET` invalida todo token de acesso; as sessões continuam, e o cliente renova pelo refresh.
+- O módulo `ai-request` segue as duas exceções: importa o `authenticateMiddleware` e os seus use cases dependem de serviços (o roteador e os adapters dos modelos), além do repositório de acesso à equipe.
 - Fora do escopo: login social, MFA, papéis configuráveis, administração de usuários por API e limpeza de sessões e contadores expirados.

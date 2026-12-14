@@ -7,6 +7,8 @@ const router = Router();
 // shorter path would capture it.
 
 import identityRoute from '@modules/identity/identity.routes';
+import aiRequestRoute from '@modules/ai-request/ai-request.routes';
 router.use(`${basePath}/auth`, identityRoute);
+router.use(`${basePath}/ai/requests`, aiRequestRoute);
 
 export default router;

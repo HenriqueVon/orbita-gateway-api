@@ -9,4 +9,8 @@ export const openApiTags: OpenApiTag[] = [
     name        : 'Authentication',
     description : 'Sessions of the users: sign in, renew the tokens, sign out, and who is signed in',
   },
+  {
+    name        : 'AI requests',
+    description : 'Requests to the gateway, which chooses the model for each one',
+  },
 ];

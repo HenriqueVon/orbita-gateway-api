@@ -23,6 +23,9 @@ describe('parseEnv', () => {
         accessTokenTtlSeconds : 900,
         sessionTtlSeconds     : 604800,
       },
+      routing: {
+        complexityThreshold: 3,
+      },
     });
   });
 
