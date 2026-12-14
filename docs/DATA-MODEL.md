@@ -19,6 +19,118 @@ Para cada model, adicione uma seção com o título ``### `<Model>` (`<table>`)`
 
 | Enum | Values | Used by |
 | --- | --- | --- |
+| `UserRole` | `MEMBER`, `TENANT_ADMIN` | `User.role`: só `TENANT_ADMIN` lê a auditoria do próprio tenant |
 
 ## Tabelas
 
+### `Tenant` (`tenants`)
+
+Uma empresa cliente. Os seus usuários, equipes, orçamentos e auditoria ficam isolados dos de outro tenant.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `name` | `name` | VarChar(100) | no |  | unique |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on `name`
+
+### `User` (`users`)
+
+Uma pessoa que entra no Gateway. Pertence a um único tenant.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `tenantId` | `tenant_id` | text | no |  | FK → `tenants.id` |
+| `email` | `email` | VarChar(254) | no |  | unique; guardado sem espaços e em minúsculas |
+| `name` | `name` | VarChar(100) | no |  |  |
+| `passwordHash` | `password_hash` | VarChar(255) | no |  | Argon2id no formato codificado; nunca sai da API |
+| `role` | `role` | `UserRole` | no | `MEMBER` |  |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on `email`
+- unique on (`id`, `tenant_id`): alvo da chave estrangeira composta de `team_members`
+- index on `tenant_id`
+- FK `tenant_id` → `tenants.id`, `ON DELETE RESTRICT`, `ON UPDATE CASCADE`
+
+### `Team` (`teams`)
+
+Uma equipe de um tenant. O orçamento mensal será por equipe.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `tenantId` | `tenant_id` | text | no |  | FK → `tenants.id` |
+| `name` | `name` | VarChar(100) | no |  | único no tenant |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on (`tenant_id`, `name`)
+- unique on (`id`, `tenant_id`): alvo da chave estrangeira composta de `team_members`
+- FK `tenant_id` → `tenants.id`, `ON DELETE RESTRICT`, `ON UPDATE CASCADE`
+
+### `TeamMember` (`team_members`)
+
+A participação de um usuário em uma equipe. As duas chaves estrangeiras compostas usam o mesmo `tenant_id`, então o banco recusa um usuário em uma equipe de outro tenant.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `tenantId` | `tenant_id` | text | no |  | parte das duas chaves estrangeiras |
+| `teamId` | `team_id` | text | no |  | FK (`team_id`, `tenant_id`) → `teams` |
+| `userId` | `user_id` | text | no |  | FK (`user_id`, `tenant_id`) → `users` |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on (`team_id`, `user_id`)
+- index on `user_id`
+- FK (`team_id`, `tenant_id`) → `teams` (`id`, `tenant_id`), `ON DELETE CASCADE`, `ON UPDATE CASCADE`
+- FK (`user_id`, `tenant_id`) → `users` (`id`, `tenant_id`), `ON DELETE CASCADE`, `ON UPDATE CASCADE`
+
+### `Session` (`sessions`)
+
+Um login. O refresh token é `<id>.<segredo>`; só o SHA-256 do segredo é guardado, e cada refresh o substitui.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `userId` | `user_id` | text | no |  | FK → `users.id` |
+| `refreshTokenHash` | `refresh_token_hash` | VarChar(64) | no |  | SHA-256 em hexadecimal do segredo atual |
+| `expiresAt` | `expires_at` | timestamp(3) | no |  | fim absoluto da sessão; o refresh não o estende |
+| `revokedAt` | `revoked_at` | timestamp(3) | yes |  | logout, logout-all ou reuso detectado |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- index on `user_id`
+- FK `user_id` → `users.id`, `ON DELETE CASCADE`, `ON UPDATE CASCADE`
+
+### `RateLimitCounter` (`rate_limit_counters`)
+
+Contadores de janela fixa do limite de logins com falha. A chave é o SHA-256 do valor contado e da janela, então nenhum e-mail é guardado.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `key` | `key` | VarChar(64) | no |  | unique |
+| `count` | `count` | integer | no | `0` |  |
+| `expiresAt` | `expires_at` | timestamp(3) | no |  | fim da janela |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on `key`
+- index on `expires_at`

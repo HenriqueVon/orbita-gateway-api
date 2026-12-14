@@ -12,6 +12,7 @@ Estes registros descrevem as fundações do template. Foram escritos quando o te
 | [0004](0004-lambda-with-the-serverless-framework.md) | Um único Lambda para a API inteira, implantado com o Serverless Framework | Aceito |
 | [0005](0005-tsyringe-for-dependency-injection.md) | tsyringe para injeção de dependência | Aceito |
 | [0006](0006-openapi-written-by-hand-and-checked-by-tests.md) | OpenAPI escrito à mão e verificado por testes | Aceito |
+| [0007](0007-identity-module-and-user-sessions.md) | Módulo de identidade com sessões de usuário | Aceito |
 
 ## Formato
 

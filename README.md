@@ -14,7 +14,7 @@ Requisitos: Node.js 24 (veja `.nvmrc`), npm e Docker (ou qualquer banco PostgreS
 npm install
 ```
 
-Crie o `.env` a partir de [`.env.example`](.env.example) (defina `API_KEY`; as URLs do banco já correspondem ao banco do Docker). Depois inicie o banco:
+Crie o `.env` a partir de [`.env.example`](.env.example) (defina `API_KEY`, `JWT_SECRET` e, para os dados de demonstração, `SEED_PASSWORD`; as URLs do banco já correspondem ao banco do Docker). Depois inicie o banco:
 
 ```bash
 docker compose up -d
@@ -26,6 +26,12 @@ npm run prisma:generate
 
 ```bash
 npm run prisma:migrate:dev
+```
+
+Para criar os dados de demonstração (dois tenants com equipes, um administrador e um membro em cada, todos com a senha de `SEED_PASSWORD`):
+
+```bash
+npm run seed
 ```
 
 ```bash

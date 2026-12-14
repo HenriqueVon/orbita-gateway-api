@@ -11,6 +11,11 @@ export const appErrorResponseSchema = z.object({
     'NOT_FOUND',
     'CONFLICT',
     'PAYLOAD_TOO_LARGE',
+    'RATE_LIMITED',
+    'AUTH_INVALID_CREDENTIALS',
+    'AUTH_TOKEN_EXPIRED',
+    'AUTH_TOKEN_INVALID',
+    'AUTH_SESSION_REVOKED',
   ]),
 });
 

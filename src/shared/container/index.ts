@@ -1,4 +1,17 @@
 // Register one repository per module (import { container } from 'tsyringe'):
 //   container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository);
 // Controllers and use cases are not registered: tsyringe resolves them by class.
+import { container } from 'tsyringe';
+import { IUserRepository } from '@modules/identity/repositories/iuser.repository';
+import { UserRepository } from '@modules/identity/repositories/user.repository';
+import { USER_REPOSITORY } from '@modules/identity/repositories/user.tokens';
+import { ISessionRepository } from '@modules/identity/repositories/isession.repository';
+import { SessionRepository } from '@modules/identity/repositories/session.repository';
+import { SESSION_REPOSITORY } from '@modules/identity/repositories/session.tokens';
+import { IRateLimitRepository } from '@modules/identity/repositories/irate-limit.repository';
+import { RateLimitRepository } from '@modules/identity/repositories/rate-limit.repository';
+import { RATE_LIMIT_REPOSITORY } from '@modules/identity/repositories/rate-limit.tokens';
 
+container.registerSingleton<IUserRepository>(USER_REPOSITORY, UserRepository);
+container.registerSingleton<ISessionRepository>(SESSION_REPOSITORY, SessionRepository);
+container.registerSingleton<IRateLimitRepository>(RATE_LIMIT_REPOSITORY, RateLimitRepository);

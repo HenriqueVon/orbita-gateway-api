@@ -5,4 +5,8 @@ export type OpenApiTag = {
 
 // One tag per module, the plural title of the resource. Every tag must be used by an operation.
 export const openApiTags: OpenApiTag[] = [
+  {
+    name        : 'Authentication',
+    description : 'Sessions of the users: sign in, renew the tokens, sign out, and who is signed in',
+  },
 ];

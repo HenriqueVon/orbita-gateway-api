@@ -4,6 +4,7 @@ import { parseEnv } from '../env';
 const valid = {
   DATABASE_URL : 'postgresql://user:password@localhost:5432/db',
   API_KEY      : 'a-long-enough-api-key',
+  JWT_SECRET   : 'a-jwt-secret-of-at-least-32-characters',
 };
 
 describe('parseEnv', () => {
@@ -17,6 +18,11 @@ describe('parseEnv', () => {
       dbPoolMax   : 2,
       apiKey      : valid.API_KEY,
       docsEnabled : false,
+      auth        : {
+        jwtSecret             : valid.JWT_SECRET,
+        accessTokenTtlSeconds : 900,
+        sessionTtlSeconds     : 604800,
+      },
     });
   });
 

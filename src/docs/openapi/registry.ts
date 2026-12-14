@@ -11,3 +11,14 @@ export const apiKeyAuth = openApiRegistry.registerComponent(
     name : 'x-api-key',
   }
 );
+
+// The access token of a signed-in user (POST /auth/login), sent with the API key
+export const bearerAuth = openApiRegistry.registerComponent(
+  'securitySchemes',
+  'BearerAuth',
+  {
+    type         : 'http',
+    scheme       : 'bearer',
+    bearerFormat : 'JWT',
+  }
+);

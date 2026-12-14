@@ -12,6 +12,10 @@ type ResponseName =
   | 'NotFound'
   | 'Conflict'
   | 'PayloadTooLarge'
+  | 'TooManyRequests'
+  | 'InvalidCredentials'
+  | 'InvalidRefreshToken'
+  | 'InvalidAccessToken'
   | 'InternalError';
 
 openApiRegistry.register('AppErrorResponse', appErrorResponseSchema);
@@ -79,6 +83,38 @@ registerJsonResponse(
 registerJsonResponse(
   'PayloadTooLarge',
   'The JSON body is larger than the limit of the body parser',
+  schemaRef('AppErrorResponse')
+);
+
+openApiRegistry.registerComponent('responses', 'TooManyRequests', {
+  description : 'Too many failed logins for this email (code RATE_LIMITED). Retry-After says when to try again.',
+  headers     : {
+    ...requestIdHeader,
+    'Retry-After': {
+      description : 'Seconds until a new attempt is accepted',
+      schema      : { type: 'integer' as const },
+    },
+  },
+  content: {
+    'application/json': { schema: schemaRef('AppErrorResponse') },
+  },
+});
+
+registerJsonResponse(
+  'InvalidCredentials',
+  'Missing x-api-key header (code UNAUTHORIZED), or a wrong email or password (code AUTH_INVALID_CREDENTIALS). The response does not say which.',
+  schemaRef('AppErrorResponse')
+);
+
+registerJsonResponse(
+  'InvalidRefreshToken',
+  'Missing x-api-key header (code UNAUTHORIZED), an unknown or malformed refresh token (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED). Using a refresh token that was already replaced ends its session.',
+  schemaRef('AppErrorResponse')
+);
+
+registerJsonResponse(
+  'InvalidAccessToken',
+  'Missing x-api-key header (code UNAUTHORIZED), an expired access token (code AUTH_TOKEN_EXPIRED: refresh and retry), an invalid one (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED).',
   schemaRef('AppErrorResponse')
 );
 

@@ -67,7 +67,7 @@ src/modules/<m>/
 └── __tests__/     <m>.routes.spec.ts  usecases/<operation>-<m>.usecase.spec.ts
 ```
 
-O `src/modules/example` é a implementação de referência dessa estrutura. O código compartilhado fica em `src/shared/`:
+O `src/modules/identity` é o primeiro módulo. Ele não é um CRUD: tem também `services/` (senha, JWT, sessão e limite de logins) e o `authenticate.middleware.ts`, a única coisa que outros módulos importam dele ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)). O código compartilhado fica em `src/shared/`:
 
 | Pasta | Conteúdo |
 |---|---|
@@ -92,6 +92,7 @@ A ordem em `src/app.ts` faz parte do contrato:
 6. O `apiKeyMiddleware` exige `x-api-key` para tudo que vem depois dele: 401 quando ausente, 403 quando diferente de `API_KEY`.
 7. O `routes` despacha para o router do módulo em `/v1/api`.
 8. No router, o `validateRequest` faz o parse de params, query e body com o Zod e os substitui pelos valores parseados (400 com os problemas em caso de falha).
+   Nas rotas que exigem um usuário, o `authenticateMiddleware` do módulo `identity` vem depois: ele valida o token de acesso, confere que a sessão está ativa e preenche `req.auth` com o usuário, o tenant e o `role` lidos do banco.
 9. O `controllerAdapter` resolve o controller a partir do container da requisição e chama o método; qualquer erro vai para o `next`.
 10. O `errorHandler` registra o erro em log e responde um `AppError` com o seu status e `{ message, code }`, e qualquer outra coisa com 500 `{ message: 'Internal server error' }`.
 
@@ -103,7 +104,7 @@ routes ──► controller ──► use case ──► repository interface �
 
 - Um use case depende da *interface* do seu repositório, injetada por token; ele nunca importa o Prisma nem o Express.
 - Só a implementação do repositório importa o `prisma`.
-- Os módulos não importam uns aos outros. As relações entre registros existem apenas no schema do banco de dados.
+- Os módulos não importam uns aos outros. As relações entre registros existem apenas no schema do banco de dados. A exceção é o `authenticateMiddleware` do módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)).
 - Os DTOs são o `z.infer` dos schemas Zod, então os schemas HTTP e as camadas internas compartilham seus tipos por design.
 
 ## 6. Injeção de dependência
@@ -165,7 +166,7 @@ Regras: use o `logger`, nunca o `console` diretamente; registre eventos e campos
 - O documento OpenAPI declara a API key globalmente e nenhuma segurança por operação; os testes do OpenAPI falham se isso deixar de corresponder à cadeia de middlewares.
 - Os segredos vivem em variáveis de ambiente lidas e validadas por meio do `src/config/env.ts` (a aplicação não inicia com uma `API_KEY` menor que 16 caracteres); eles chegam ao Lambda por meio do `serverless.yml` e do workflow de deploy.
 - O API Gateway limita toda a API (`serverless.yml`) e responde `429` antes de o Lambda executar. Essa resposta é produzida pela AWS, então não está no documento OpenAPI.
-- Adicionar autenticação por usuário (por exemplo, validar um bearer token contra um serviço de identidade) é uma mudança na cadeia de middlewares do `app.ts` e na seção de segurança do documento OpenAPI. Trate-a como uma decisão arquitetural.
+- A autenticação por usuário é do módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)): as rotas que a exigem usam o `authenticateMiddleware`, e o documento OpenAPI as marca com `BearerAuth` além da API key. A API key continua obrigatória em toda rota: ela identifica o BFF, e o token identifica o usuário.
 
 O que essa fronteira **não** garante (sem identidade, uma chave para todos os chamadores, sem rotação, sem CORS nem headers de segurança, sem limite por chamador) e o que adicionar antes de usar dados reais está em [SECURITY.md](SECURITY.md).
 
