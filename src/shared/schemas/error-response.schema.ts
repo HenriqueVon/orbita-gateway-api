@@ -16,6 +16,9 @@ export const appErrorResponseSchema = z.object({
     'AUTH_TOKEN_EXPIRED',
     'AUTH_TOKEN_INVALID',
     'AUTH_SESSION_REVOKED',
+    'BUDGET_EXCEEDED',
+    'BUDGET_NOT_CONFIGURED',
+    'MODEL_TIMEOUT',
   ]),
 });
 

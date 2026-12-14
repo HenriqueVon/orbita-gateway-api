@@ -16,6 +16,9 @@ type ResponseName =
   | 'InvalidCredentials'
   | 'InvalidRefreshToken'
   | 'InvalidAccessToken'
+  | 'ForbiddenOrNoBudget'
+  | 'BudgetExceeded'
+  | 'ModelTimeout'
   | 'InternalError';
 
 openApiRegistry.register('AppErrorResponse', appErrorResponseSchema);
@@ -115,6 +118,32 @@ registerJsonResponse(
 registerJsonResponse(
   'InvalidAccessToken',
   'Missing x-api-key header (code UNAUTHORIZED), an expired access token (code AUTH_TOKEN_EXPIRED: refresh and retry), an invalid one (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED).',
+  schemaRef('AppErrorResponse')
+);
+
+registerJsonResponse(
+  'ForbiddenOrNoBudget',
+  'Invalid x-api-key (code FORBIDDEN), or the team has no budget (code BUDGET_NOT_CONFIGURED): its requests are refused until it gets one.',
+  schemaRef('AppErrorResponse')
+);
+
+openApiRegistry.registerComponent('responses', 'BudgetExceeded', {
+  description : 'The request would pass the monthly limit of the team (code BUDGET_EXCEEDED). Nothing was charged. Retry-After says when the next UTC month starts.',
+  headers     : {
+    ...requestIdHeader,
+    'Retry-After': {
+      description : 'Seconds until the next UTC month, when the budget starts again',
+      schema      : { type: 'integer' as const },
+    },
+  },
+  content: {
+    'application/json': { schema: schemaRef('AppErrorResponse') },
+  },
+});
+
+registerJsonResponse(
+  'ModelTimeout',
+  'The model did not answer in time (code MODEL_TIMEOUT). The budget reservation of the request was released, so nothing was charged.',
   schemaRef('AppErrorResponse')
 );
 

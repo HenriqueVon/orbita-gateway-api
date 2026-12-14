@@ -26,6 +26,9 @@ const envSchema = z.object({
   // Complexity from which a request goes to the advanced model (see ModelRouterService)
   ROUTING_COMPLEXITY_THRESHOLD: z.coerce.number({ error: 'must be a number' }).int().min(1).max(10).default(3),
 
+  // How long a model adapter may take before the request fails and its budget reservation is released
+  ADAPTER_TIMEOUT_MS: z.coerce.number({ error: 'must be a number' }).int().min(50).max(60000).default(10000),
+
   SESSION_TTL_SECONDS: z.coerce.number({ error: 'must be a number' }).int().min(3600).max(2592000).default(604800),
 
   DOCS_ENABLED: z.enum(['true', 'false'], { error: 'must be true or false' }).default('false').transform((value) => value === 'true'),
@@ -59,7 +62,8 @@ export function parseEnv(source: NodeJS.ProcessEnv) {
       sessionTtlSeconds     : values.SESSION_TTL_SECONDS,
     },
     routing: {
-      complexityThreshold: values.ROUTING_COMPLEXITY_THRESHOLD,
+      complexityThreshold : values.ROUTING_COMPLEXITY_THRESHOLD,
+      adapterTimeoutMs    : values.ADAPTER_TIMEOUT_MS,
     },
   } as const;
 }

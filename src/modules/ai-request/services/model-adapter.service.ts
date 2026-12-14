@@ -6,18 +6,16 @@ export type CompletionRequest = {
   inputLength : number;
 };
 
-export type Completion = {
-  output    : string;
-  costCents : number;
-};
-
 export interface ModelAdapter {
   readonly model: ModelId;
-  complete(request: CompletionRequest): Promise<Completion>;
+  // The cost of a request, known before the call so the budget can be reserved first
+  estimateCostCents(inputLength: number): number;
+  complete(request: CompletionRequest): Promise<string>;
 }
 
 // A model that answers without any provider: the output and the cost depend only on the request, so a
-// test or a demo always sees the same result. The input itself is never echoed back.
+// test or a demo always sees the same result, and the estimated cost is the cost. The input itself is
+// never echoed back.
 class SimulatedModelAdapter implements ModelAdapter {
   constructor(private readonly definition: ModelDefinition) {}
 
@@ -25,14 +23,13 @@ class SimulatedModelAdapter implements ModelAdapter {
     return this.definition.id;
   }
 
-  async complete({ taskType, inputLength }: CompletionRequest): Promise<Completion> {
+  estimateCostCents(inputLength: number): number {
     const startedThousands = Math.max(1, Math.ceil(inputLength / 1000));
-    const costCents = this.definition.baseCostCents + startedThousands * this.definition.perThousandCharsCents;
+    return this.definition.baseCostCents + startedThousands * this.definition.perThousandCharsCents;
+  }
 
-    return {
-      output: `[${this.model}] Simulated answer for a ${taskType} task over ${inputLength} characters.`,
-      costCents,
-    };
+  async complete({ taskType, inputLength }: CompletionRequest): Promise<string> {
+    return `[${this.model}] Simulated answer for a ${taskType} task over ${inputLength} characters.`;
   }
 }
 

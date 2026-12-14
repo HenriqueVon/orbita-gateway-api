@@ -13,6 +13,7 @@ Estes registros descrevem as fundações do template. Foram escritos quando o te
 | [0005](0005-tsyringe-for-dependency-injection.md) | tsyringe para injeção de dependência | Aceito |
 | [0006](0006-openapi-written-by-hand-and-checked-by-tests.md) | OpenAPI escrito à mão e verificado por testes | Aceito |
 | [0007](0007-identity-module-and-user-sessions.md) | Módulo de identidade com sessões de usuário | Aceito |
+| [0008](0008-budget-reservation-with-a-conditional-update.md) | Reserva do orçamento com um UPDATE condicional | Aceito |
 
 ## Formato
 

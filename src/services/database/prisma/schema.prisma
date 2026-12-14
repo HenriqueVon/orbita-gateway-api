@@ -60,6 +60,7 @@ model Team {
 
   tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   members TeamMember[]
+  budget  TeamBudget?
 
   @@unique([tenantId, name])
   @@unique([id, tenantId])
@@ -80,6 +81,41 @@ model TeamMember {
   @@unique([teamId, userId])
   @@index([userId])
   @@map("team_members")
+}
+
+// The monthly limit of a team, in whole cents. A team without a row has no budget, and its requests are
+// refused. The month is the UTC calendar month. The CHECK (limit > 0) is in the migration.
+model TeamBudget {
+  id                String   @id @default(cuid())
+  tenantId          String   @map("tenant_id")
+  teamId            String   @unique @map("team_id")
+  monthlyLimitCents Int      @map("monthly_limit_cents")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  team   Team              @relation(fields: [teamId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  usages TeamBudgetUsage[]
+
+  @@unique([teamId, tenantId])
+  @@index([tenantId])
+  @@map("team_budgets")
+}
+
+// What a team used in one UTC month, in whole cents. A request reserves its cost with one conditional
+// UPDATE that refuses to pass the limit (see TeamBudgetRepository and docs/adr/0008). The CHECK
+// (used >= 0) is in the migration.
+model TeamBudgetUsage {
+  id          String   @id @default(cuid())
+  teamId      String   @map("team_id")
+  periodStart DateTime @map("period_start") @db.Date
+  usedCents   Int      @default(0) @map("used_cents")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  budget TeamBudget @relation(fields: [teamId], references: [teamId], onDelete: Cascade)
+
+  @@unique([teamId, periodStart])
+  @@map("team_budget_usages")
 }
 
 // A login. The refresh token is "<id>.<secret>"; only the SHA-256 of the secret is stored, and each

@@ -9,4 +9,10 @@ export const aiRequestResponseSchema = z.object({
   reason     : z.string(),
   costCents  : z.number().int(),
   output     : z.string(),
+  budget     : z.object({
+    limitCents     : z.number().int(),
+    usedCents      : z.number().int(),
+    remainingCents : z.number().int(),
+    warning        : z.boolean(),
+  }),
 }).openapi('AiRequestResult');

@@ -49,8 +49,15 @@ export class PayloadTooLargeError extends AppError {
 export class TooManyRequestsError extends AppError {
   constructor(
     public readonly retryAfterSeconds: number,
-    message = 'Too many requests'
+    message = 'Too many requests',
+    code = 'RATE_LIMITED'
   ) {
-    super(429, message, 'RATE_LIMITED');
+    super(429, message, code);
+  }
+}
+
+export class GatewayTimeoutError extends AppError {
+  constructor(message = 'Gateway timeout', code = 'GATEWAY_TIMEOUT') {
+    super(504, message, code);
   }
 }

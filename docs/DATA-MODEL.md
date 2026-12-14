@@ -134,3 +134,43 @@ Constraints and indexes:
 
 - unique on `key`
 - index on `expires_at`
+
+### `TeamBudget` (`team_budgets`)
+
+O limite mensal de uma equipe, em centavos inteiros. Uma equipe sem linha aqui não tem orçamento, e os seus pedidos são recusados.
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key |
+| `tenantId` | `tenant_id` | text | no |  | parte da chave estrangeira composta |
+| `teamId` | `team_id` | text | no |  | unique; FK (`team_id`, `tenant_id`) → `teams` |
+| `monthlyLimitCents` | `monthly_limit_cents` | integer | no |  | `CHECK > 0` |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
+
+Constraints and indexes:
+
+- unique on `team_id`
+- unique on (`team_id`, `tenant_id`)
+- index on `tenant_id`
+- CHECK `monthly_limit_cents > 0` (na migration; o schema do Prisma não o expressa)
+- FK (`team_id`, `tenant_id`) → `teams` (`id`, `tenant_id`), `ON DELETE CASCADE`, `ON UPDATE CASCADE`
+
+### `TeamBudgetUsage` (`team_budget_usages`)
+
+O que uma equipe gastou em um mês UTC, em centavos inteiros. Cada pedido reserva o seu custo com um UPDATE condicional que se recusa a passar do limite ([ADR 0008](adr/0008-budget-reservation-with-a-conditional-update.md)).
+
+| Field | Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | text | no | `cuid()` | primary key; a linha criada pela reserva usa um UUID |
+| `teamId` | `team_id` | text | no |  | FK → `team_budgets.team_id` |
+| `periodStart` | `period_start` | date | no |  | primeiro dia do mês UTC |
+| `usedCents` | `used_cents` | integer | no | `0` | `CHECK >= 0` |
+| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
+| `updatedAt` | `updated_at` | timestamp(3) | no |  | gravado com `now()` pelos comandos da reserva |
+
+Constraints and indexes:
+
+- unique on (`team_id`, `period_start`)
+- CHECK `used_cents >= 0` (na migration)
+- FK `team_id` → `team_budgets.team_id`, `ON DELETE CASCADE`, `ON UPDATE CASCADE`

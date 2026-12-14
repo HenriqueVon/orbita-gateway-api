@@ -1,10 +1,12 @@
 import request from 'supertest';
-import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { container } from 'tsyringe';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { env } from '@config/env';
 import { prisma } from '@services/database/prisma/prisma.client';
 import { closeDatabase, resetDatabase } from '../../../test/integration/database';
 import { app } from '../../../app';
 import { PasswordHasherService } from '../../identity/services/password-hasher.service';
+import { ModelAdapterService, type ModelAdapter } from '../services/model-adapter.service';
 
 // Synthetic values only
 const PASSWORD = 'a-synthetic-password-for-tests';
@@ -20,7 +22,7 @@ async function login(email: string) {
 }
 
 describe('AI requests API (PostgreSQL)', () => {
-  let ids: { teamA: string, teamA2: string, teamB: string };
+  let ids: { tenantA: string, teamA: string, teamA2: string, teamB: string };
   let ana: string;
   let bruno: string;
 
@@ -41,13 +43,92 @@ describe('AI requests API (PostgreSQL)', () => {
     const teamB = await prisma.team.create({ data: { tenantId: tenantB.id, name: 'Support' } });
     await prisma.teamMember.create({ data: { tenantId: tenantA.id, teamId: teamA.id, userId: anaUser.id } });
     await prisma.teamMember.create({ data: { tenantId: tenantB.id, teamId: teamB.id, userId: brunoUser.id } });
-    ids = { teamA: teamA.id, teamA2: teamA2.id, teamB: teamB.id };
+    await prisma.teamBudget.create({ data: { tenantId: tenantA.id, teamId: teamA.id, monthlyLimitCents: 1000 } });
+    await prisma.teamBudget.create({ data: { tenantId: tenantB.id, teamId: teamB.id, monthlyLimitCents: 1000 } });
+    ids = { tenantA: tenantA.id, teamA: teamA.id, teamA2: teamA2.id, teamB: teamB.id };
     ana = await login('ana@example.com');
     bruno = await login('bruno@example.com');
   });
 
+  afterEach(() => {
+    // Undo a replaced model adapter
+    container.register(ModelAdapterService, { useClass: ModelAdapterService });
+  });
+
   afterAll(async () => {
     await closeDatabase();
+  });
+
+  const usedCents = async (teamId: string) =>
+    (await prisma.teamBudgetUsage.findFirst({ where: { teamId } }))?.usedCents ?? 0;
+
+  const setLimit = (teamId: string, monthlyLimitCents: number) =>
+    prisma.teamBudget.update({ where: { teamId }, data: { monthlyLimitCents } });
+
+  describe('budget', () => {
+    it('should charge each request to the team and answer the budget', async () => {
+      await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' });
+
+      expect(res.body.budget).toEqual({ limitCents: 1000, usedCents: 18, remainingCents: 982, warning: false });
+      expect(await usedCents(ids.teamA)).toBe(18);
+    });
+
+    it('should warn from 80% of the limit and block the request that would pass it, charging nothing', async () => {
+      // review-code of up to 1,000 characters: 15 cents. 15 x 4 = 60 of 70
+      await setLimit(ids.teamA, 70);
+      const body = { teamId: ids.teamA, taskType: 'review-code', input: 'x' };
+
+      const answers = [];
+      for (let i = 0; i < 4; i++) answers.push(await send(ana, body));
+      const blocked = await send(ana, body);
+
+      expect(answers.map((res) => res.body.budget.warning)).toEqual([false, false, false, true]);
+      expect(blocked.status).toBe(429);
+      expect(blocked.body).toEqual({ message: 'The monthly budget of the team is exhausted', code: 'BUDGET_EXCEEDED' });
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+      expect(await usedCents(ids.teamA)).toBe(60);
+      // A cheaper request still fits in what is left
+      expect((await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' })).status).toBe(200);
+    });
+
+    it('should refuse the requests of a team without a budget', async () => {
+      await prisma.teamMember.create({ data: { tenantId: ids.tenantA, teamId: ids.teamA2, userId: (await prisma.user.findUniqueOrThrow({ where: { email: 'ana@example.com' } })).id } });
+
+      const res = await send(ana, { teamId: ids.teamA2, taskType: 'classify', input: 'x' });
+
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ message: 'The team has no budget', code: 'BUDGET_NOT_CONFIGURED' });
+    });
+
+    it('should release the reservation when the model does not answer in time', async () => {
+      const silent: ModelAdapter = {
+        model             : 'orbita-lite',
+        estimateCostCents : () => 3,
+        complete          : () => new Promise<string>(() => undefined),
+      };
+      container.register(ModelAdapterService, { useValue: { get: () => silent } as unknown as ModelAdapterService });
+
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' });
+
+      expect(res.status).toBe(504);
+      expect(res.body.code).toBe('MODEL_TIMEOUT');
+      expect(await usedCents(ids.teamA)).toBe(0);
+    });
+
+    it('should never pass the limit when many requests of the team arrive at once', async () => {
+      // 15 cents each: 10 of the 40 requests fit in 150
+      await setLimit(ids.teamA, 150);
+
+      const results = await Promise.all(Array.from({ length: 40 }, () =>
+        send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'x' })));
+
+      expect(results.filter((res) => res.status === 200)).toHaveLength(10);
+      expect(results.filter((res) => res.status === 429)).toHaveLength(30);
+      expect(await usedCents(ids.teamA)).toBe(150);
+      expect(results.filter((res) => res.status === 200).map((res) => res.body.budget.usedCents).sort((a, b) => a - b))
+        .toEqual([15, 30, 45, 60, 75, 90, 105, 120, 135, 150]);
+    });
   });
 
   it('should send a simple request to the economic model and a demanding one to the advanced model', async () => {
@@ -61,10 +142,14 @@ describe('AI requests API (PostgreSQL)', () => {
     expect(demanding.body.reason).toBe('complexity 5 >= 3: advanced model');
   });
 
-  it('should answer the same for the same request', async () => {
+  it('should answer the same for the same request, apart from the budget it used', async () => {
     const body = { teamId: ids.teamA, taskType: 'draft', input: 'Replace with a text.' };
 
-    expect((await send(ana, body)).body).toEqual((await send(ana, body)).body);
+    const { budget: firstBudget, ...first } = (await send(ana, body)).body;
+    const { budget: secondBudget, ...second } = (await send(ana, body)).body;
+
+    expect(second).toEqual(first);
+    expect(secondBudget.usedCents).toBe(firstBudget.usedCents * 2);
   });
 
   it('should answer 404 for a team of another tenant, for a team of the tenant the user is not in and for an unknown team', async () => {

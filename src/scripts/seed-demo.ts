@@ -2,15 +2,17 @@ import type { PrismaClient, UserRole } from '@prisma/client';
 import { PasswordHasherService } from '@modules/identity/services/password-hasher.service';
 
 // Synthetic demo data: two tenants, so the isolation can be shown, each with two teams, an administrator who
-// reads the audit trail and a member. Every name and email is fictitious (example.com).
+// reads the audit trail and a member. Every name and email is fictitious (example.com). The monthly budgets
+// show each case: a comfortable one, a small one that reaches the warning and the block in a few requests,
+// and a team without a budget, whose requests are refused.
 const DEMO_TENANTS: {
   name  : string;
-  teams : string[];
+  teams : { name: string, monthlyLimitCents: number | null }[];
   users : { email: string, name: string, role: UserRole, teams: string[] }[];
 }[] = [
   {
     name  : 'Alfa Varejo',
-    teams : ['Atendimento', 'Engenharia'],
+    teams : [{ name: 'Atendimento', monthlyLimitCents: 500 }, { name: 'Engenharia', monthlyLimitCents: 60 }],
     users : [
       { email: 'admin.alfa@example.com', name: 'Admin Alfa', role: 'TENANT_ADMIN', teams: ['Atendimento', 'Engenharia'] },
       { email: 'membro.alfa@example.com', name: 'Membro Alfa', role: 'MEMBER', teams: ['Atendimento'] },
@@ -18,7 +20,7 @@ const DEMO_TENANTS: {
   },
   {
     name  : 'Beta Seguros',
-    teams : ['Jurídico', 'Engenharia'],
+    teams : [{ name: 'Jurídico', monthlyLimitCents: null }, { name: 'Engenharia', monthlyLimitCents: 500 }],
     users : [
       { email: 'admin.beta@example.com', name: 'Admin Beta', role: 'TENANT_ADMIN', teams: ['Jurídico', 'Engenharia'] },
       { email: 'membro.beta@example.com', name: 'Membro Beta', role: 'MEMBER', teams: ['Engenharia'] },
@@ -46,13 +48,22 @@ export async function seedDemo(prisma: PrismaClient, password: string): Promise<
     });
 
     const teamIds = new Map<string, string>();
-    for (const teamName of demoTenant.teams) {
+    for (const demoTeam of demoTenant.teams) {
       const team = await prisma.team.upsert({
-        where  : { tenantId_name: { tenantId: tenant.id, name: teamName } },
-        create : { tenantId: tenant.id, name: teamName },
+        where  : { tenantId_name: { tenantId: tenant.id, name: demoTeam.name } },
+        create : { tenantId: tenant.id, name: demoTeam.name },
         update : {},
       });
-      teamIds.set(teamName, team.id);
+      teamIds.set(demoTeam.name, team.id);
+
+      // Running it again resets the limit, never what the team already used this month
+      if (demoTeam.monthlyLimitCents !== null) {
+        await prisma.teamBudget.upsert({
+          where  : { teamId: team.id },
+          create : { tenantId: tenant.id, teamId: team.id, monthlyLimitCents: demoTeam.monthlyLimitCents },
+          update : { monthlyLimitCents: demoTeam.monthlyLimitCents },
+        });
+      }
     }
 
     for (const demoUser of demoTenant.users) {

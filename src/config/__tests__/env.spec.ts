@@ -24,7 +24,8 @@ describe('parseEnv', () => {
         sessionTtlSeconds     : 604800,
       },
       routing: {
-        complexityThreshold: 3,
+        complexityThreshold : 3,
+        adapterTimeoutMs    : 10000,
       },
     });
   });

@@ -11,20 +11,17 @@ describe('ModelAdapterService', () => {
     ['orbita-pro', 1, 15],
     ['orbita-pro', 1001, 20],
     ['orbita-pro', 20000, 110],
-  ] as const)('should charge %s for %i characters %i cents', async (model, inputLength, costCents) => {
-    const completion = await sut.get(model).complete({ taskType: 'draft', inputLength });
-
-    expect(completion.costCents).toBe(costCents);
+  ] as const)('should estimate %s for %i characters at %i cents', (model, inputLength, costCents) => {
+    expect(sut.get(model).estimateCostCents(inputLength)).toBe(costCents);
   });
 
   it('should answer the same thing every time and never echo the input', async () => {
     const adapter = sut.get('orbita-lite');
 
     const first = await adapter.complete({ taskType: 'summarize', inputLength: 36 });
-    const second = await adapter.complete({ taskType: 'summarize', inputLength: 36 });
 
-    expect(first).toEqual(second);
-    expect(first.output).toBe('[orbita-lite] Simulated answer for a summarize task over 36 characters.');
+    expect(await adapter.complete({ taskType: 'summarize', inputLength: 36 })).toBe(first);
+    expect(first).toBe('[orbita-lite] Simulated answer for a summarize task over 36 characters.');
   });
 
   it('should give each model its own adapter', () => {

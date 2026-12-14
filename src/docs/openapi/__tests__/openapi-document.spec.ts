@@ -38,9 +38,12 @@ const NOT_FOUND_WITHOUT_ID = ['POST /ai/requests'];
 // The 401 of an operation that checks credentials or tokens says, besides the missing API key, what else it means
 const AUTH_UNAUTHORIZED_RESPONSES = ['InvalidCredentials', 'InvalidRefreshToken', 'InvalidAccessToken'];
 
+// The 403 of an operation that refuses for its own reason too, besides the wrong API key
+const EXTENDED_FORBIDDEN_RESPONSES = ['ForbiddenOrNoBudget'];
+
 // Models the API never returns as they are stored (a password hash, a refresh token hash, internal counters):
 // the identity module answers its own response shapes (TokenResponse, Me) instead
-const INTERNAL_MODELS = ['Tenant', 'User', 'Team', 'TeamMember', 'Session', 'RateLimitCounter'];
+const INTERNAL_MODELS = ['Tenant', 'User', 'Team', 'TeamMember', 'Session', 'RateLimitCounter', 'TeamBudget', 'TeamBudgetUsage'];
 
 // Shared responses of the CRUD modules, registered before any module uses them
 const SHARED_RESPONSES_NOT_YET_USED = ['responses/NotFound', 'responses/Conflict'];
@@ -86,7 +89,8 @@ describe('OpenAPI document', () => {
       forEachOperation(document, (name, operation) => {
         const unauthorized = ['Unauthorized', ...AUTH_UNAUTHORIZED_RESPONSES].map((response) => `#/components/responses/${response}`);
         expect(unauthorized, name).toContain(operation.responses['401']?.$ref);
-        expect(operation.responses['403'], name).toEqual({ $ref: '#/components/responses/Forbidden' });
+        const forbidden = ['Forbidden', ...EXTENDED_FORBIDDEN_RESPONSES].map((response) => `#/components/responses/${response}`);
+        expect(forbidden, name).toContain(operation.responses['403']?.$ref);
         expect(operation.responses['413'], name).toEqual({ $ref: '#/components/responses/PayloadTooLarge' });
         expect(operation.responses['500'], name).toEqual({ $ref: '#/components/responses/InternalError' });
       });

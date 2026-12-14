@@ -40,7 +40,7 @@ O Gateway de IA da plataforma Órbita: autentica o usuário de uma empresa clien
 
 ### 3.2 Pedidos à IA
 
-Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois modelos são simulados: a resposta e o custo dependem só do pedido, então um teste ou uma demonstração vê sempre o mesmo resultado.
+Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois modelos são simulados: a resposta e o custo dependem só do pedido, então um teste ou uma demonstração vê sempre o mesmo resultado, e o custo estimado é o custo final.
 
 | Regra | Status | Onde é aplicada |
 |---|---|---|
@@ -52,7 +52,14 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | Custo em centavos inteiros: `orbita-lite` 2 + 1 por 1.000 caracteres iniciados; `orbita-pro` 10 + 5 por 1.000 caracteres iniciados | Enforced | `ModelAdapterService`, `MODELS` |
 | A entrada tem de 1 a 20.000 caracteres | Enforced | `createAiRequestSchema` |
 | O conteúdo do pedido não é guardado nem devolvido | Enforced | Nada é gravado nesta fatia; a saída simulada não repete a entrada |
-| Orçamento mensal por equipe, auditoria de cada pedido e bloqueio | Open | Fatias S3 e S4 do plano de implementação |
+| O orçamento é mensal, por equipe, em centavos, e o mês é o mês do calendário em UTC | Enforced | `team_budgets`, `team_budget_usages`, `monthStartUtc` |
+| Uma equipe sem orçamento tem os pedidos recusados com `403 BUDGET_NOT_CONFIGURED` | Enforced | `CreateAiRequestUseCase` |
+| O custo é reservado antes da chamada ao modelo; um pedido que passaria do limite é recusado com `429 BUDGET_EXCEEDED`, sem cobrança, e o `Retry-After` diz quando começa o próximo mês | Enforced | `TeamBudgetRepository.reserve` ([ADR 0008](adr/0008-budget-reservation-with-a-conditional-update.md)) |
+| Pedidos simultâneos nunca passam do limite juntos | Enforced | UPDATE condicional; provado em `team-budget.concurrency.integration.spec.ts` |
+| A resposta avisa (`budget.warning`) quando o gasto do mês, com o pedido, chega a 80% do limite | Enforced | `CreateAiRequestUseCase` |
+| Se o modelo não responde em `ADAPTER_TIMEOUT_MS` ou falha, a reserva é devolvida e o pedido responde `504 MODEL_TIMEOUT` (ou o erro do modelo) | Enforced | `CreateAiRequestUseCase`, `TeamBudgetRepository.release`. Vale para o modelo simulado; um provider real precisa de reconciliação |
+| O limite só muda pelo seed; não há API de administração | Stored only | `npm run seed`. A administração pelo `TENANT_ADMIN` está no roadmap |
+| Auditoria de cada pedido, inclusive os recusados | Open | Fatia S4 do plano de implementação |
 
 ## 4. Perguntas em aberto
 

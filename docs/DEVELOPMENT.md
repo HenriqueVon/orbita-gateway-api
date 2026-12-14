@@ -31,7 +31,8 @@ Crie o `.env` a partir de [`.env.example`](../.env.example) e defina `API_KEY` c
 | `ACCESS_TOKEN_TTL_SECONDS` | `config/env.ts` | opcional (padrão `900`, de 60 a 3600) | Tempo de vida do token de acesso. |
 | `SESSION_TTL_SECONDS` | `config/env.ts` | opcional (padrão `604800`, de 3600 a 2592000) | Tempo de vida da sessão. O refresh não o estende. |
 | `ROUTING_COMPLEXITY_THRESHOLD` | `config/env.ts` | opcional (padrão `3`, de 1 a 10) | Complexidade a partir da qual um pedido vai para o modelo avançado. Veja o [DOMAIN.md](DOMAIN.md#32-pedidos-à-ia). |
-| `SEED_PASSWORD` | `src/scripts/seed.ts` | usada pelo `npm run seed` | Senha de todo usuário de demonstração, com pelo menos 12 caracteres. Não é lida pela aplicação e nunca é impressa. |
+| `ADAPTER_TIMEOUT_MS` | `config/env.ts` | opcional (padrão `10000`, de 50 a 60000) | Quanto um modelo pode demorar antes de o pedido falhar com `504` e a reserva de orçamento ser devolvida. Os testes de integração usam `300`. |
+| `SEED_PASSWORD` | `src/scripts/seed.ts` | usada pelo `npm run seed` | Senha de todo usuário de demonstração, com pelo menos 12 caracteres. O seed também cria os orçamentos de demonstração; rodá-lo de novo redefine os limites, nunca o que as equipes já gastaram no mês. Não é lida pela aplicação e nunca é impressa. |
 | `DATABASE_URL` | `config/env.ts`, `prisma.config.ts` | **obrigatória** | A inicialização da aplicação falha sem ela. |
 | `SHADOW_DATABASE_URL` | `prisma.config.ts` | usada pela CLI do Prisma | Necessária para o `prisma migrate dev`. Não é lida pela aplicação. |
 | `TEST_DATABASE_URL` | `src/test/integration/` | usada pelo `npm run test:integration` | Um banco cujo nome termina em `_test`: os testes esvaziam todas as tabelas e recusam qualquer outro nome. Não é lida pela aplicação. |

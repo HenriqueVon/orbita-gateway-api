@@ -15,8 +15,12 @@ import { RATE_LIMIT_REPOSITORY } from '@modules/identity/repositories/rate-limit
 import { ITeamAccessRepository } from '@modules/ai-request/repositories/iteam-access.repository';
 import { TeamAccessRepository } from '@modules/ai-request/repositories/team-access.repository';
 import { TEAM_ACCESS_REPOSITORY } from '@modules/ai-request/repositories/team-access.tokens';
+import { ITeamBudgetRepository } from '@modules/ai-request/repositories/iteam-budget.repository';
+import { TeamBudgetRepository } from '@modules/ai-request/repositories/team-budget.repository';
+import { TEAM_BUDGET_REPOSITORY } from '@modules/ai-request/repositories/team-budget.tokens';
 
 container.registerSingleton<IUserRepository>(USER_REPOSITORY, UserRepository);
 container.registerSingleton<ISessionRepository>(SESSION_REPOSITORY, SessionRepository);
 container.registerSingleton<IRateLimitRepository>(RATE_LIMIT_REPOSITORY, RateLimitRepository);
 container.registerSingleton<ITeamAccessRepository>(TEAM_ACCESS_REPOSITORY, TeamAccessRepository);
+container.registerSingleton<ITeamBudgetRepository>(TEAM_BUDGET_REPOSITORY, TeamBudgetRepository);
