@@ -1,5 +1,5 @@
 {
-  "name": "my-service-api",
+  "name": "orbita-gateway-api",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,7 +8,6 @@
   },
   "scripts": {
     "prepare": "node scripts/setup-hooks.mjs",
-    "init": "node scripts/init.mjs",
     "check:ts": "tsc --noEmit",
     "offline": "serverless offline --noTimeout --reloadHandler",
     "dev": "concurrently -k \"tsc --noEmit --watch\" \"tsx watch src/local.ts\"",

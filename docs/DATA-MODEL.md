@@ -22,18 +22,3 @@ Para cada model, adicione uma seção com o título ``### `<Model>` (`<table>`)`
 
 ## Tabelas
 
-<!-- @template:example:start -->
-### `Example` (`examples`)
-
-| Field | Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- | --- |
-| `id` | `id` | text | no | `cuid()` | primary key |
-| `name` | `name` | VarChar(100) | no |  | unique |
-| `description` | `description` | VarChar(255) | yes |  |  |
-| `createdAt` | `created_at` | timestamp(3) | no | `now()` |  |
-| `updatedAt` | `updated_at` | timestamp(3) | no |  |  |
-
-Constraints and indexes:
-
-- unique on `name`
-<!-- @template:example:end -->

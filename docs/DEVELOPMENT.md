@@ -1,4 +1,4 @@
-# Guia de desenvolvimento do My Service API
+# Guia de desenvolvimento do Órbita Gateway API
 
 Como trabalhar neste repositório usando os padrões que o código já segue. Ele complementa o [ARCHITECTURE.md](ARCHITECTURE.md), que descreve *o que* é a arquitetura, e o [CONVENTIONS.md](CONVENTIONS.md), que lista as regras.
 
@@ -12,7 +12,7 @@ Como trabalhar neste repositório usando os padrões que o código já segue. El
 |---|---|
 | **Node.js 24** | `.nvmrc`, o CI (`node-version: 24`) e o runtime do Lambda (`nodejs24.x`) concordam. |
 | **npm** | O `package-lock.json` é commitado e o CI instala com `npm ci`. |
-| **PostgreSQL** | `docker compose up -d` inicia um PostgreSQL 17 local (`docker-compose.yml`) com os três bancos para os quais o `.env.example` aponta: o banco da aplicação, o banco shadow do `prisma migrate dev` e o banco `_test` dos testes de integração. A porta é vinculada a `127.0.0.1`. Se a porta 5432 estiver ocupada na sua máquina, defina `DB_PORT` no `.env` e use a mesma porta nas três URLs. Qualquer outro PostgreSQL também funciona (crie você mesmo os bancos shadow e de teste). `docker compose down` o para e mantém os dados; `docker compose down -v` também apaga os dados. Os bancos extras só são criados quando o volume de dados é criado: para um volume que já existe, rode os comandos `CREATE DATABASE` de `docker/initdb/01-shadow-database.sql` com `docker compose exec db psql -U user -d my_service_api`. |
+| **PostgreSQL** | `docker compose up -d` inicia um PostgreSQL 17 local (`docker-compose.yml`) com os três bancos para os quais o `.env.example` aponta: o banco da aplicação, o banco shadow do `prisma migrate dev` e o banco `_test` dos testes de integração. A porta é vinculada a `127.0.0.1`. Se a porta 5432 estiver ocupada na sua máquina, defina `DB_PORT` no `.env` e use a mesma porta nas três URLs. Qualquer outro PostgreSQL também funciona (crie você mesmo os bancos shadow e de teste). `docker compose down` o para e mantém os dados; `docker compose down -v` também apaga os dados. Os bancos extras só são criados quando o volume de dados é criado: para um volume que já existe, rode os comandos `CREATE DATABASE` de `docker/initdb/01-shadow-database.sql` com `docker compose exec db psql -U user -d orbita_gateway_api`. |
 
 ### Instalar e configurar
 

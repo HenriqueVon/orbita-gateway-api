@@ -1,4 +1,4 @@
-service: my-service-api
+service: orbita-gateway-api
 
 frameworkVersion: "3"
 useDotenv: true
@@ -13,13 +13,13 @@ provider:
   logRetentionInDays: 14
 
   deploymentBucket:
-    name: my-service-api-deployments-${self:provider.stage}
+    name: orbita-gateway-api-deployments-${self:provider.stage}
     blockPublicAccess: true
     serverSideEncryption: AES256
 
   iam:
     role:
-      name: my-service-api-${self:provider.stage}-${self:provider.region}-lambdaRole
+      name: orbita-gateway-api-${self:provider.stage}-${self:provider.region}-lambdaRole
 
   # Every variable the Lambda reads must be listed here, in .env.example and in config/env.ts. A required
   # variable also goes in the deploy jobs of .github/workflows/deploy.yml; an optional one with a default,

@@ -1,4 +1,4 @@
-# Domínio do My Service API
+# Domínio do Órbita Gateway API
 
 Os conceitos e as regras de negócio deste serviço, em linguagem simples. A estrutura técnica está em [ARCHITECTURE.md](ARCHITECTURE.md); este arquivo trata de *o que o serviço significa*, não de como ele é construído.
 

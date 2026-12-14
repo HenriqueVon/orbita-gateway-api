@@ -1,4 +1,4 @@
-# My Service API — Instruções para o Claude
+# Órbita Gateway API — Instruções para o Claude
 
 Como operar neste repositório. As regras detalhadas ficam em `docs/`; este arquivo não as repete.
 

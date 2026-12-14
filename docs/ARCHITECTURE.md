@@ -1,4 +1,4 @@
-# Arquitetura do My Service API
+# Arquitetura do Órbita Gateway API
 
 Como o sistema é construído hoje. Este documento responde *qual é a arquitetura*; o [DEVELOPMENT.md](DEVELOPMENT.md) responde *como trabalhar nela* e o [CONVENTIONS.md](CONVENTIONS.md) lista *as regras que o código novo segue*. Quando este documento e o código discordarem, o código vence: reporte a divergência.
 
@@ -195,7 +195,7 @@ A **suíte unitária** (`npm run test:run`) nunca toca um banco de dados: os rep
 A **suíte de integração** (`npm run test:integration`, configurada pelo `vitest.integration.config.ts`) cobre o que os mocks não conseguem:
 
 - Antes das specs, o `src/test/integration/global-setup.ts` aplica as migrations commitadas ao banco de teste e confere que elas produzem **exatamente** o schema do `schema.prisma` (`prisma migrate diff --exit-code`): uma mudança de schema sem a sua migration faz a execução falhar.
-- O banco é o `TEST_DATABASE_URL`, e a execução **recusa qualquer nome que não termine em `_test`**, porque cada spec esvazia todas as tabelas primeiro (`resetDatabase`). Localmente é o banco `my_service_api_test` do `docker-compose.yml`; no CI é um service container de PostgreSQL do job `integration`, que precisa passar antes das migrations e do deploy.
+- O banco é o `TEST_DATABASE_URL`, e a execução **recusa qualquer nome que não termine em `_test`**, porque cada spec esvazia todas as tabelas primeiro (`resetDatabase`). Localmente é o banco `orbita_gateway_api_test` do `docker-compose.yml`; no CI é um service container de PostgreSQL do job `integration`, que precisa passar antes das migrations e do deploy.
 - As specs rodam um arquivo por vez, porque compartilham o banco.
 
 Os testes de integração já encontraram algo que os mocks não conseguiam: com o adapter pg do Prisma 7, uma violação de unicidade informa o nome da constraint, e não as colunas, então a primeira versão do log no `prismaCall` não as trazia.

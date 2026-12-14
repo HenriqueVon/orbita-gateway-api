@@ -9,10 +9,6 @@ import { errorHandler, requestContainerMiddleware } from '@shared/http/middlewar
 import { createOpenApiDocument } from '../document';
 import { API_BASE_PATH } from './helpers';
 
-// @template:example:start
-import { EXAMPLE_REPOSITORY } from '@modules/example/repositories/example.tokens';
-import { exampleSchema, listExampleResponseSchema } from '@modules/example/schemas';
-// @template:example:end
 
 // Runs every documented operation through the real route → validation → controller → use case
 // pipeline, with repositories replaced by mocks that return Prisma-like records (Decimal, Date).
@@ -28,9 +24,6 @@ type ModuleContract = {
 
 // One entry per CRUD module. Add the entry of every new module here.
 const modules: ModuleContract[] = [
-  // @template:example:start
-  { model: 'Example', token: EXAMPLE_REPOSITORY, path: '/examples', entitySchema: exampleSchema, listSchema: listExampleResponseSchema },
-  // @template:example:end
 ];
 
 const document = createOpenApiDocument() as any;

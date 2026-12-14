@@ -1,4 +1,4 @@
-# Convenções do My Service API
+# Convenções do Órbita Gateway API
 
 ## 1. Finalidade
 
