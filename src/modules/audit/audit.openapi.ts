@@ -46,6 +46,6 @@ openApiRegistry.registerPath({
     400 : responseRef('ValidationError'),
     ...globalErrorResponses,
     401 : responseRef('InvalidAccessToken'),
-    403 : responseRef('ForbiddenOrInsufficientRole'),
+    403 : responseRef('InsufficientRole'),
   },
 });

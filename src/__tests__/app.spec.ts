@@ -33,16 +33,16 @@ describe('App', () => {
   it('should refuse an invalid API key', async () => {
     const response = await request(app).get('/v1/api/anything').set('x-api-key', `${env.apiKey}-wrong`);
 
-    expect(response.status).toBe(403);
-    expect(response.body).toEqual({ message: 'Invalid API key', code: 'FORBIDDEN' });
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ message: 'Invalid API key', code: 'UNAUTHORIZED' });
   });
 
   it('should refuse a key that is a prefix of the real one, and one that is longer', async () => {
     const prefix = await request(app).get('/v1/api/anything').set('x-api-key', env.apiKey.slice(0, -1));
     const longer = await request(app).get('/v1/api/anything').set('x-api-key', `${env.apiKey}x`);
 
-    expect(prefix.status).toBe(403);
-    expect(longer.status).toBe(403);
+    expect(prefix.status).toBe(401);
+    expect(longer.status).toBe(401);
   });
 
   it('should reach the routes with a valid API key', async () => {

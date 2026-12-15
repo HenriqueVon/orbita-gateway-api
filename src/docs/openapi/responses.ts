@@ -8,7 +8,6 @@ import {
 type ResponseName =
   | 'ValidationError'
   | 'Unauthorized'
-  | 'Forbidden'
   | 'NotFound'
   | 'Conflict'
   | 'PayloadTooLarge'
@@ -16,8 +15,8 @@ type ResponseName =
   | 'InvalidCredentials'
   | 'InvalidRefreshToken'
   | 'InvalidAccessToken'
-  | 'ForbiddenOrNoBudget'
-  | 'ForbiddenOrInsufficientRole'
+  | 'BudgetNotConfigured'
+  | 'InsufficientRole'
   | 'BudgetExceeded'
   | 'ModelTimeout'
   | 'InternalError';
@@ -62,13 +61,7 @@ registerJsonResponse(
 
 registerJsonResponse(
   'Unauthorized',
-  'Missing x-api-key header',
-  schemaRef('AppErrorResponse')
-);
-
-registerJsonResponse(
-  'Forbidden',
-  'Invalid x-api-key',
+  'Missing or invalid x-api-key header (code UNAUTHORIZED)',
   schemaRef('AppErrorResponse')
 );
 
@@ -106,31 +99,31 @@ openApiRegistry.registerComponent('responses', 'TooManyRequests', {
 
 registerJsonResponse(
   'InvalidCredentials',
-  'Missing x-api-key header (code UNAUTHORIZED), or a wrong email or password (code AUTH_INVALID_CREDENTIALS). The response does not say which.',
+  'Missing or invalid x-api-key header (code UNAUTHORIZED), or a wrong email or password (code AUTH_INVALID_CREDENTIALS). The response does not say which.',
   schemaRef('AppErrorResponse')
 );
 
 registerJsonResponse(
   'InvalidRefreshToken',
-  'Missing x-api-key header (code UNAUTHORIZED), an unknown or malformed refresh token (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED). Using a refresh token that was already replaced ends its session.',
+  'Missing or invalid x-api-key header (code UNAUTHORIZED), an unknown or malformed refresh token (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED). Using a refresh token that was already replaced ends its session.',
   schemaRef('AppErrorResponse')
 );
 
 registerJsonResponse(
   'InvalidAccessToken',
-  'Missing x-api-key header (code UNAUTHORIZED), an expired access token (code AUTH_TOKEN_EXPIRED: refresh and retry), an invalid one (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED).',
+  'Missing or invalid x-api-key header (code UNAUTHORIZED), an expired access token (code AUTH_TOKEN_EXPIRED: refresh and retry), an invalid one (code AUTH_TOKEN_INVALID), or a session that ended (code AUTH_SESSION_REVOKED).',
   schemaRef('AppErrorResponse')
 );
 
 registerJsonResponse(
-  'ForbiddenOrNoBudget',
-  'Invalid x-api-key (code FORBIDDEN), or the team has no budget (code BUDGET_NOT_CONFIGURED): its requests are refused until it gets one.',
+  'BudgetNotConfigured',
+  'The team has no budget (code BUDGET_NOT_CONFIGURED): its requests are refused until it gets one.',
   schemaRef('AppErrorResponse')
 );
 
 registerJsonResponse(
-  'ForbiddenOrInsufficientRole',
-  'Invalid x-api-key (code FORBIDDEN), or the user is not an administrator of the tenant (code INSUFFICIENT_ROLE).',
+  'InsufficientRole',
+  'The user is not an administrator of the tenant (code INSUFFICIENT_ROLE).',
   schemaRef('AppErrorResponse')
 );
 
@@ -162,10 +155,9 @@ registerJsonResponse(
 
 export const responseRef = (name: ResponseName) => ({ $ref: `#/components/responses/${name}` });
 
-// Responses that every endpoint can return, produced by the global middlewares
+// Responses that every endpoint can return, produced by the global middlewares. There is no global 403: a wrong API key is a 401
 export const globalErrorResponses = {
   401 : responseRef('Unauthorized'),
-  403 : responseRef('Forbidden'),
   413 : responseRef('PayloadTooLarge'),
   500 : responseRef('InternalError'),
 };

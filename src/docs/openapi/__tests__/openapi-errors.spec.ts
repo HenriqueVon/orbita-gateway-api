@@ -103,10 +103,10 @@ describe('Documented error responses', () => {
     expect(appErrorResponseSchema.safeParse(res.body).success).toBe(true);
   });
 
-  it('should return 403 with an AppErrorResponse when x-api-key is invalid', async () => {
+  it('should return 401 with an AppErrorResponse when x-api-key is invalid', async () => {
     const res = await request(app).get('/api-key').set('x-api-key', `${env.apiKey}-wrong`);
 
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
     expect(appErrorResponseSchema.safeParse(res.body).success).toBe(true);
   });
 });
