@@ -14,9 +14,10 @@ async function main() {
   const { env } = await import('@config/env');
   const { ModelRouterService } = await import('@modules/ai-request/services/model-router.service');
   const { ModelAdapterService } = await import('@modules/ai-request/services/model-adapter.service');
+  const { PiiMaskingService } = await import('@modules/ai-request/services/pii-masking.service');
   const { loadQualityDataset, loadRoutingDataset } = await import('./dataset');
   const { runRoutingEval } = await import('./routing.eval');
-  const { runQualityEval } = await import('./quality.eval');
+  const { gradePrivacyCase, runQualityEval } = await import('./quality.eval');
   const { renderReport } = await import('./report');
   const { logger } = await import('@shared/logging/logger');
 
@@ -24,7 +25,8 @@ async function main() {
   const qualityDataset = loadQualityDataset(resolve('src/evals/datasets/quality.json'));
 
   const routing = runRoutingEval(routingDataset.cases, new ModelRouterService(), new ModelAdapterService());
-  const quality = runQualityEval(qualityDataset.cases);
+  const masking = new PiiMaskingService();
+  const quality = runQualityEval(qualityDataset.cases, (qualityCase) => gradePrivacyCase(qualityCase, (text) => masking.mask(text).text));
 
   const date = new Date().toISOString().slice(0, 10);
   const report = renderReport({

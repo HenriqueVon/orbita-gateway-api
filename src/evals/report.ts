@@ -67,15 +67,20 @@ export function renderReport(input: ReportInput): string {
   lines.push('- O custo é simulado. Serve para comparar as duas decisões entre si, não para estimar uma fatura.', '');
 
   lines.push('## Qualidade das respostas', '');
-  lines.push('A rubrica (0 a 2 por critério, com falha crítica que a média não esconde) e o runner existem e têm testes. Nenhum caso recebeu nota.', '');
+  const graded = input.quality.filter((result) => result.status === 'graded').length;
+  lines.push('A rubrica (0 a 2 por critério, com falha crítica que a média não esconde) e o runner existem e têm testes.');
+  lines.push(`${graded} de ${input.quality.length} casos receberam nota. Os casos de privacidade são verificados sem pessoa: o texto que chegaria ao adapter não pode conter nenhum dos valores sintéticos listados no caso. Os de Office e Dev ficam sem nota.`, '');
   lines.push('| Caso | Fluxo | Situação | Motivo |');
   lines.push('|---|---|---|---|');
   for (const result of input.quality) {
     const situation = { 'graded': 'avaliado', 'not-evaluable': 'não avaliável', 'blocked': 'bloqueado' }[result.status];
-    lines.push(`| ${result.case.id} | ${result.case.flow} | ${situation} | ${result.status === 'graded' ? 'nota registrada' : result.reason} |`);
+    const detail = result.status === 'graded'
+      ? `${result.verdict.total} de ${result.verdict.max}${result.verdict.criticalFailures.length > 0 ? ', falha crítica' : ''}. ${result.grade.justification}`
+      : result.reason;
+    lines.push(`| ${result.case.id} | ${result.case.flow} | ${situation} | ${detail} |`);
   }
   lines.push('');
-  lines.push('Para pontuar qualidade é preciso um provider real e alguém, ou um avaliador, para dar as notas. Com um provider autorizado, registrar provider, modelo, data, parâmetros e custo observado, sem enviar conteúdo confidencial.', '');
+  lines.push('Para pontuar a qualidade das respostas é preciso um provider real e alguém, ou um avaliador, para dar as notas. Com um provider autorizado, registrar provider, modelo, data, parâmetros e custo observado, sem enviar conteúdo confidencial.', '');
 
   return `${lines.join('\n')}\n`;
 }

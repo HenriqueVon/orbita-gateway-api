@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ModelAdapterService } from '@modules/ai-request/services/model-adapter.service';
 import { ModelRouterService } from '@modules/ai-request/services/model-router.service';
-import { runQualityEval } from '../quality.eval';
+import { PiiMaskingService } from '@modules/ai-request/services/pii-masking.service';
+import { gradePrivacyCase, runQualityEval } from '../quality.eval';
 import { renderReport } from '../report';
 import { runRoutingEval } from '../routing.eval';
 import type { QualityCase, RoutingCase } from '../types';
@@ -14,7 +15,10 @@ const routingCases: RoutingCase[] = [
 const qualityCases: QualityCase[] = [
   { id: 'Q-A', flow: 'dev', taskType: 'review-code', description: 'd', input: 'i', criteria: [{ id: 'c', text: 't', critical: true }] },
   { id: 'Q-B', flow: 'privacy', taskType: 'summarize', description: 'd', input: 'i', blockedBy: 'S5', criteria: [{ id: 'c', text: 't', critical: true }] },
+  { id: 'Q-C', flow: 'privacy', taskType: 'summarize', description: 'd', input: 'CPF 000.000.000-00', sensitiveValues: ['000.000.000-00'], criteria: [{ id: 'c', text: 't', critical: true }] },
 ];
+
+const masking = new PiiMaskingService();
 
 function render(): string {
   return renderReport({
@@ -23,7 +27,7 @@ function render(): string {
     routingVersion : '1',
     qualityVersion : '1',
     routing        : runRoutingEval(routingCases, new ModelRouterService(), new ModelAdapterService()),
-    quality        : runQualityEval(qualityCases),
+    quality        : runQualityEval(qualityCases, (item) => gradePrivacyCase(item, (text) => masking.mask(text).text)),
   });
 }
 
@@ -47,12 +51,18 @@ describe('renderReport', () => {
     expect(report).toContain('Composição da diferença');
   });
 
-  it('should report the quality cases as not evaluable or blocked, never with a score', () => {
+  it('should report an Office or Dev case as not evaluable and a blocked case with what it waits for', () => {
     const report = render();
 
     expect(report).toContain('| Q-A | dev | não avaliável |');
     expect(report).toContain('| Q-B | privacy | bloqueado | Depende de S5. |');
-    expect(report).not.toMatch(/nota registrada/);
+  });
+
+  it('should report a checked privacy case with its score and count, never the values', () => {
+    const report = render();
+
+    expect(report).toContain('| Q-C | privacy | avaliado | 2 de 2. Nenhum dos valores sintéticos do caso (1) chegou ao adapter. |');
+    expect(report).toContain('1 de 3 casos receberam nota');
   });
 
   it('should not set a pass mark', () => {

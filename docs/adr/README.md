@@ -15,6 +15,7 @@ Estes registros descrevem as fundações do template. Foram escritos quando o te
 | [0007](0007-identity-module-and-user-sessions.md) | Módulo de identidade com sessões de usuário | Aceito |
 | [0008](0008-budget-reservation-with-a-conditional-update.md) | Reserva do orçamento com um UPDATE condicional | Aceito |
 | [0009](0009-audit-trail-written-in-two-steps.md) | Trilha de auditoria gravada em duas etapas | Aceito |
+| [0010](0010-masking-cpf-and-email-before-the-model.md) | Máscara de CPF e e-mail antes do modelo | Aceito |
 
 ## Formato
 

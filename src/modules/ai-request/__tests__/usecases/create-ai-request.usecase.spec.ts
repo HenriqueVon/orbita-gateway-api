@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CreateAiRequestUseCase } from '../../usecases/create-ai-request.usecase';
 import { ModelRouterService } from '../../services/model-router.service';
 import { ModelAdapterService, type ModelAdapter } from '../../services/model-adapter.service';
+import { PiiMaskingService } from '../../services/pii-masking.service';
 import type { ITeamAccessRepository } from '../../repositories/iteam-access.repository';
 import type { ITeamBudgetRepository } from '../../repositories/iteam-budget.repository';
 import type { IAuditLogWriter } from '@modules/audit/repositories/iaudit-log.repository';
@@ -34,7 +35,7 @@ describe('CreateAiRequestUseCase', () => {
     auditLogs = { create: vi.fn().mockResolvedValue('audit-1'), complete: vi.fn() } as unknown as IAuditLogWriter;
     transactions = { run: vi.fn((work) => work(tx)) } as unknown as ITransactionRunner;
     adapters = new ModelAdapterService();
-    sut = new CreateAiRequestUseCase(teamAccess, budgets, auditLogs, transactions, new ModelRouterService(), adapters);
+    sut = new CreateAiRequestUseCase(teamAccess, budgets, auditLogs, transactions, new ModelRouterService(), adapters, new PiiMaskingService());
   });
 
   afterEach(() => {
@@ -67,8 +68,27 @@ describe('CreateAiRequestUseCase', () => {
       reason     : 'complexidade 3 >= 3: modelo avançado',
       costCents  : 20,
       output     : '[orbita-pro] Resposta simulada para uma tarefa de revisão de código com 1500 caracteres.',
+      masked     : { cpf: 0, email: 0 },
       budget     : { limitCents: 500, usedCents: 120, remainingCents: 380, warning: false },
     });
+  });
+
+  it('should send the model the input with its CPFs and e-mails masked, and route and charge on the input as sent', async () => {
+    // Synthetic values only
+    const input = 'Cliente pessoa.exemplo@example.com, CPF 000.000.000-00, pediu a segunda via do boleto.';
+    const complete = vi.spyOn(adapters.get('orbita-lite'), 'complete');
+
+    const result = await sut.execute(user, { teamId: 'team-1', taskType: 'summarize', input });
+
+    expect(complete).toHaveBeenCalledTimes(1);
+    const received = complete.mock.calls[0][0];
+    expect(received).toEqual({ taskType: 'summarize', input: 'Cliente [EMAIL], CPF [CPF], pediu a segunda via do boleto.' });
+    expect(received.input).not.toContain('000.000.000-00');
+    expect(received.input).not.toContain('example.com');
+    expect(result.masked).toEqual({ cpf: 1, email: 1 });
+    // The cost and the size in the audit trail are those of the input as the user sent it
+    expect(budgets.reserve).toHaveBeenCalledWith('team-1', new Date('2026-12-01T00:00:00Z'), 3, tx);
+    expect(auditLogs.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING', inputLength: input.length }), tx);
   });
 
   it.each([

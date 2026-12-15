@@ -16,7 +16,7 @@ openApiRegistry.registerPath({
   path        : '/ai/requests',
   tags        : ['AI requests'],
   summary     : 'Send a request to the gateway',
-  description : 'The gateway chooses the model for each request from the task type and the size of the input, and answers with the model, the reason and the simulated cost in cents. The cost is reserved in the monthly budget of the team before the model is called; a request that would pass the limit is refused, and the response warns from 80% of the limit on. The user must belong to the team; a team the user is not in answers 404, whether or not it exists.',
+  description : 'The gateway chooses the model for each request from the task type and the size of the input, and answers with the model, the reason and the simulated cost in cents. The cost is reserved in the monthly budget of the team before the model is called; a request that would pass the limit is refused, and the response warns from 80% of the limit on. The model receives the input with its CPFs and e-mails replaced by [CPF] and [EMAIL], and the response counts how many were masked, never their values. The user must belong to the team; a team the user is not in answers 404, whether or not it exists.',
   operationId : 'createAiRequest',
   security    : [{ [apiKeyAuth.name]: [], [bearerAuth.name]: [] }],
   request     : {
@@ -44,6 +44,7 @@ openApiRegistry.registerPath({
             reason     : 'complexidade 1 < 3: modelo econômico',
             costCents  : 3,
             output     : '[orbita-lite] Resposta simulada para uma tarefa de resumo com 36 caracteres.',
+            masked     : { cpf: 0, email: 0 },
             budget     : { limitCents: 500, usedCents: 403, remainingCents: 97, warning: true },
           },
         },

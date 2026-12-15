@@ -18,10 +18,13 @@ describe('ModelAdapterService', () => {
   it('should answer the same thing every time and never echo the input', async () => {
     const adapter = sut.get('orbita-lite');
 
-    const first = await adapter.complete({ taskType: 'summarize', inputLength: 36 });
+    const input = 'Resumo da reunião de planejamento.';
 
-    expect(await adapter.complete({ taskType: 'summarize', inputLength: 36 })).toBe(first);
-    expect(first).toBe('[orbita-lite] Resposta simulada para uma tarefa de resumo com 36 caracteres.');
+    const first = await adapter.complete({ taskType: 'summarize', input });
+
+    expect(await adapter.complete({ taskType: 'summarize', input })).toBe(first);
+    expect(first).toBe(`[orbita-lite] Resposta simulada para uma tarefa de resumo com ${input.length} caracteres.`);
+    expect(first).not.toContain('reunião');
   });
 
   it('should give each model its own adapter', () => {
