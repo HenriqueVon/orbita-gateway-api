@@ -1,42 +1,48 @@
-# My Service API Development Guide
+# Guia de desenvolvimento do Órbita Gateway API
 
-How to work in this repository using the patterns the code already follows. It complements [ARCHITECTURE.md](ARCHITECTURE.md), which describes *what* the architecture is, and [CONVENTIONS.md](CONVENTIONS.md), which lists the rules.
+Como trabalhar neste repositório usando os padrões que o código já segue. Ele complementa o [ARCHITECTURE.md](ARCHITECTURE.md), que descreve *o que* é a arquitetura, e o [CONVENTIONS.md](CONVENTIONS.md), que lista as regras.
 
 ---
 
-## 1. Getting Started
+## 1. Primeiros passos
 
-### Local requirements
+### Requisitos locais
 
-| Requirement | Notes |
+| Requisito | Notas |
 |---|---|
-| **Node.js 24** | `.nvmrc`, CI (`node-version: 24`) and the Lambda runtime (`nodejs24.x`) agree. |
-| **npm** | `package-lock.json` is committed and CI installs with `npm ci`. |
-| **PostgreSQL** | `docker compose up -d` starts a local PostgreSQL 17 (`docker-compose.yml`) with the three databases that `.env.example` points to: the application database, the shadow database of `prisma migrate dev` and the `_test` database of the integration tests. The port is bound to `127.0.0.1`. If port 5432 is taken on your machine, set `DB_PORT` in `.env` and use the same port in the three URLs. Any other PostgreSQL works too (create the shadow and test databases yourself). `docker compose down` stops it and keeps the data; `docker compose down -v` also deletes the data. The extra databases are created only when the data volume is created: for a volume that already exists, run the `CREATE DATABASE` statements of `docker/initdb/01-shadow-database.sql` with `docker compose exec db psql -U user -d my_service_api`. |
+| **Node.js 24** | `.nvmrc`, o CI (`node-version: 24`) e o runtime do Lambda (`nodejs24.x`) concordam. |
+| **npm** | O `package-lock.json` é commitado e o CI instala com `npm ci`. |
+| **PostgreSQL** | `docker compose up -d` inicia um PostgreSQL 17 local (`docker-compose.yml`) com os três bancos para os quais o `.env.example` aponta: o banco da aplicação, o banco shadow do `prisma migrate dev` e o banco `_test` dos testes de integração. A porta é vinculada a `127.0.0.1`. Se a porta 5432 estiver ocupada na sua máquina, defina `DB_PORT` no `.env` e use a mesma porta nas três URLs. Qualquer outro PostgreSQL também funciona (crie você mesmo os bancos shadow e de teste). `docker compose down` o para e mantém os dados; `docker compose down -v` também apaga os dados. Os bancos extras só são criados quando o volume de dados é criado: para um volume que já existe, rode os comandos `CREATE DATABASE` de `docker/initdb/01-shadow-database.sql` com `docker compose exec db psql -U user -d orbita_gateway_api`. |
 
-### Install and configure
+### Instalar e configurar
 
 ```bash
 npm install
 ```
 
-Create `.env` from [`.env.example`](../.env.example) and set `API_KEY` to a long random value. `.env` is git-ignored; `.env.example` is committed.
+Crie o `.env` a partir de [`.env.example`](../.env.example) e defina `API_KEY` com um valor longo e aleatório. O `.env` é ignorado pelo git; o `.env.example` é commitado.
 
-| Variable | Read by | Required? | Notes |
+| Variável | Lida por | Obrigatória? | Notas |
 |---|---|---|---|
-| `NODE_ENV` | `config/env.ts`, `serverless.yml` | optional (default `development`) | `development` enables Prisma query logging. `production` disables `/docs`. |
-| `PORT` | `config/env.ts` | optional (default `3000`) | Used by `npm run dev`. |
-| `API_KEY` | `config/env.ts` | **required**, at least 16 characters | Clients send it as `x-api-key`. Use a long random value; the app does not start with a shorter one. |
-| `DATABASE_URL` | `config/env.ts`, `prisma.config.ts` | **required** | App startup fails without it. |
-| `SHADOW_DATABASE_URL` | `prisma.config.ts` | used by the Prisma CLI | Needed by `prisma migrate dev`. Not read by the app. |
-| `TEST_DATABASE_URL` | `src/test/integration/` | used by `npm run test:integration` | A database whose name ends with `_test`: the tests empty every table, and refuse any other name. Not read by the app. |
-| `DB_POOL_MAX` | `config/env.ts`, `serverless.yml` | optional (default `2`, 1 to 20) | Connections the database pool of one process may open. On Lambda every container has its own pool: read [SERVERLESS.md](SERVERLESS.md#database-connections) before raising it. |
-| `DOCS_ENABLED` | `config/env.ts` | optional (default `false`) | `true` serves Swagger UI at `/docs` (only when `NODE_ENV !== 'production'`). It is not passed to the Lambda. |
-| `DB_PORT` | `docker-compose.yml` | optional (default `5432`) | Host port of the Docker database. Not read by the app. |
+| `NODE_ENV` | `config/env.ts`, `serverless.yml` | opcional (padrão `development`) | `development` habilita o log de queries do Prisma. `production` desabilita o `/docs`. |
+| `PORT` | `config/env.ts` | opcional (padrão `3000`) | Usada pelo `npm run dev`. |
+| `API_KEY` | `config/env.ts` | **obrigatória**, pelo menos 16 caracteres | Os clientes a enviam como `x-api-key`. Use um valor longo e aleatório; a aplicação não inicia com um menor. |
+| `JWT_SECRET` | `config/env.ts` | **obrigatória**, pelo menos 32 caracteres | Assina os tokens de acesso (HS256). Use um valor longo e aleatório; trocá-lo invalida todo token de acesso emitido, e os usuários renovam pelo refresh. |
+| `ACCESS_TOKEN_TTL_SECONDS` | `config/env.ts` | opcional (padrão `900`, de 60 a 3600) | Tempo de vida do token de acesso. |
+| `SESSION_TTL_SECONDS` | `config/env.ts` | opcional (padrão `604800`, de 3600 a 2592000) | Tempo de vida da sessão. O refresh não o estende. |
+| `ROUTING_COMPLEXITY_THRESHOLD` | `config/env.ts` | opcional (padrão `3`, de 1 a 10) | Complexidade a partir da qual um pedido vai para o modelo avançado. Veja o [DOMAIN.md](DOMAIN.md#32-pedidos-à-ia). |
+| `ADAPTER_TIMEOUT_MS` | `config/env.ts` | opcional (padrão `10000`, de 50 a 60000) | Quanto um modelo pode demorar antes de o pedido falhar com `504` e a reserva de orçamento ser devolvida. Os testes de integração usam `300`. |
+| `SEED_PASSWORD` | `src/scripts/seed.ts` | usada pelo `npm run seed` | Senha de todo usuário de demonstração, com pelo menos 12 caracteres. O seed também cria os orçamentos de demonstração; rodá-lo de novo redefine os limites, nunca o que as equipes já gastaram no mês. Não é lida pela aplicação e nunca é impressa. |
+| `DATABASE_URL` | `config/env.ts`, `prisma.config.ts` | **obrigatória** | A inicialização da aplicação falha sem ela. |
+| `SHADOW_DATABASE_URL` | `prisma.config.ts` | usada pela CLI do Prisma | Necessária para o `prisma migrate dev`. Não é lida pela aplicação. |
+| `TEST_DATABASE_URL` | `src/test/integration/` | usada pelo `npm run test:integration` | Um banco cujo nome termina em `_test`: os testes esvaziam todas as tabelas e recusam qualquer outro nome. Não é lida pela aplicação. |
+| `DB_POOL_MAX` | `config/env.ts`, `serverless.yml` | opcional (padrão `2`, de 1 a 20) | Conexões que o pool de banco de um processo pode abrir. No Lambda cada container tem o seu próprio pool: leia o [SERVERLESS.md](SERVERLESS.md#conexões-com-o-banco-de-dados) antes de aumentá-la. |
+| `DOCS_ENABLED` | `config/env.ts` | opcional (padrão `false`) | `true` serve o Swagger UI em `/docs` (apenas quando `NODE_ENV !== 'production'`). Ela não é repassada ao Lambda. |
+| `DB_PORT` | `docker-compose.yml` | opcional (padrão `5432`) | Porta do host do banco do Docker. Não é lida pela aplicação. |
 
-`config/env.ts` validates every variable with Zod when the app loads. An invalid value stops the start with one message that lists all the problems (never the values). An empty value counts as not set. `config/env.ts` and `prisma.config.ts` import `dotenv/config`, so `.env` is loaded automatically.
+O `config/env.ts` valida toda variável com Zod quando o app carrega. Um valor inválido interrompe a inicialização com uma única mensagem que lista todos os problemas (nunca os valores). Um valor vazio conta como não definido. O `config/env.ts` e o `prisma.config.ts` importam `dotenv/config`, então o `.env` é carregado automaticamente.
 
-### Prisma and the database
+### Prisma e o banco de dados
 
 ```bash
 npm run prisma:generate
@@ -46,59 +52,60 @@ npm run prisma:generate
 npm run prisma:migrate:dev
 ```
 
-`prisma generate` is required before type checking and tests too: the code imports model types from `@prisma/client`. CI runs it first.
+O `prisma generate` também é necessário antes da checagem de tipos e dos testes: o código importa tipos de model de `@prisma/client`. O CI o executa primeiro.
 
-### Run locally
+### Rodar localmente
 
-**Express server (day-to-day work)**
+**Servidor Express (trabalho do dia a dia)**
 
 ```bash
 npm run dev
 ```
 
-Runs `tsc --noEmit --watch` and `tsx watch src/local.ts` together: live type errors and restart on change. Listens on `PORT`. This is the only way to get Swagger UI.
+Executa `tsc --noEmit --watch` e `tsx watch src/local.ts` juntos: erros de tipo ao vivo e reinício a cada mudança. Escuta em `PORT`. É a única forma de obter o Swagger UI.
 
-**Serverless Offline (Lambda emulation)**
+**Serverless Offline (emulação do Lambda)**
 
 ```bash
 npm run offline
 ```
 
-Runs `serverless offline` with [`src/handler.ts`](../src/handler.ts) on port 3000. It does not serve `/docs`.
+Executa `serverless offline` com o [`src/handler.ts`](../src/handler.ts) na porta 3000. Ele não serve o `/docs`.
 
-VS Code users have a launch configuration, **"Debug (tsx watch local.ts)"**, in [`.vscode/launch.json`](../.vscode/launch.json).
+Quem usa o VS Code tem uma configuração de execução, **"Debug (tsx watch local.ts)"**, em [`.vscode/launch.json`](../.vscode/launch.json).
 
-All API endpoints are under `/v1/api/...` and need the header `x-api-key: <API_KEY>`. `GET /health` is public.
+Todos os endpoints da API ficam em `/v1/api/...` e precisam do header `x-api-key: <API_KEY>`. O `GET /health` é público.
 
 ---
 
-## 2. Common Commands
+## 2. Comandos comuns
 
-| Task | Command | Notes |
+| Tarefa | Comando | Notas |
 |---|---|---|
-| Install | `npm install` (CI: `npm ci`) | |
-| Start / stop the local database | `docker compose up -d` / `docker compose down` | See [§1](#1-getting-started). |
-| Run locally | `npm run dev` | Express with watch and type check. |
-| Export the OpenAPI document | `npm run docs:openapi -- <file>` | Writes the document as JSON (default `openapi.json`, git-ignored), for API clients or Postman. |
-| Run as Lambda | `npm run offline` | |
-| Lint / fix | `npm run lint` / `npm run lint:fix` | CI runs `lint`. |
-| Type check | `npm run check:ts` | CI runs it. |
-| Tests, one run | `npm run test:run` | The unit suite, no database. What the `validate` job runs. |
-| Integration tests | `npm run test:integration` | Repositories and the whole API on PostgreSQL. Needs `docker compose up -d` and `TEST_DATABASE_URL`. What the `integration` job runs. |
-| Tests, filtered | `npm run test:run -- <path-or-pattern>` | Example: `npm run test:run -- src/modules/example`. `-t "<name>"` filters by test name. |
-| Tests, watch | `npm run test` / `npm run test:watch` | `npm run test` starts watch mode in an interactive terminal: do not use it in scripts. |
-| Audit the production dependencies | `npm run audit:prod` | `npm audit --omit=dev`. It reports; it does not gate the CI. See [§14](#14-common-pitfalls), pitfall 24. |
-| Generate Prisma client | `npm run prisma:generate` | After install and after every `schema.prisma` change. |
-| Create/apply dev migration | `npm run prisma:migrate:dev -- --name <name>` | See [§6](#6-changing-the-database). Writes to your database. |
-| Apply migrations (deploy mode) | `npm run prisma:migrate:prod` | `prisma migrate deploy`; the pipeline runs it. |
+| Instalar | `npm install` (CI: `npm ci`) | |
+| Iniciar / parar o banco local | `docker compose up -d` / `docker compose down` | Veja a [§1](#1-primeiros-passos). |
+| Rodar localmente | `npm run dev` | Express com watch e checagem de tipos. |
+| Exportar o documento OpenAPI | `npm run docs:openapi -- <file>` | Escreve o documento em JSON (padrão `openapi.json`, ignorado pelo git), para clientes de API ou Postman. |
+| Rodar como Lambda | `npm run offline` | |
+| Lint / correção | `npm run lint` / `npm run lint:fix` | O CI executa o `lint`. |
+| Checagem de tipos | `npm run check:ts` | O CI a executa. |
+| Testes, uma execução | `npm run test:run` | A suíte unitária, sem banco. O que o job `validate` executa. |
+| Testes de integração | `npm run test:integration` | Repositórios e a API inteira em PostgreSQL. Precisa de `docker compose up -d` e `TEST_DATABASE_URL`. O que o job `integration` executa. |
+| Testes, filtrados | `npm run test:run -- <path-or-pattern>` | Exemplo: `npm run test:run -- src/modules/example`. `-t "<name>"` filtra pelo nome do teste. |
+| Testes, watch | `npm run test` / `npm run test:watch` | O `npm run test` inicia o modo watch em um terminal interativo: não o use em scripts. |
+| Rodar os evals | `npm run evals` | Passa os casos de `src/evals/datasets/` pelo roteador e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/`. Veja o `EVALS.md` do `orbita-product-docs`. |
+| Auditar as dependências de produção | `npm run audit:prod` | `npm audit --omit=dev`. Ele reporta; não bloqueia o CI. Veja a [§14](#14-armadilhas-comuns), armadilha 24. |
+| Gerar o client do Prisma | `npm run prisma:generate` | Depois da instalação e depois de toda mudança no `schema.prisma`. |
+| Criar/aplicar migration de dev | `npm run prisma:migrate:dev -- --name <name>` | Veja a [§6](#6-alterando-o-banco-de-dados). Escreve no seu banco de dados. |
+| Aplicar migrations (modo deploy) | `npm run prisma:migrate:prod` | `prisma migrate deploy`; o pipeline o executa. |
 | Prisma Studio | `npm run prisma:studio` | |
-| Deploy / logs / remove | `npm run deploy:<stage>` / `logs:<stage>` / `remove:<stage>` | Need AWS credentials. Normally the pipeline deploys; `remove` is destructive. |
+| Deploy / logs / remoção | `npm run deploy:<stage>` / `logs:<stage>` / `remove:<stage>` | Precisam de credenciais da AWS. Normalmente o pipeline faz o deploy; o `remove` é destrutivo. |
 
-There is no `build` script (bundling happens inside `serverless deploy`), no coverage tool and no seed script.
+Não há script `build` (o empacotamento acontece dentro do `serverless deploy`) nem ferramenta de cobertura.
 
 ---
 
-## 3. Repository Structure
+## 3. Estrutura do repositório
 
 ```
 .
@@ -110,6 +117,7 @@ There is no `build` script (bundling happens inside `serverless deploy`), no cov
 ├── prisma.config.ts                     Prisma CLI: schema, migrations, URLs
 ├── eslint.config.mjs  tsconfig.json
 ├── vitest.config.ts  vitest.integration.config.ts    unit and integration test configuration
+├── evals/results/                       reports of `npm run evals`, kept as evidence
 └── src/
     ├── app.ts  handler.ts  local.ts  routes.ts
     ├── config/        env.ts (validated with Zod), zod-openapi.ts
@@ -117,220 +125,226 @@ There is no `build` script (bundling happens inside `serverless deploy`), no cov
     ├── services/database/prisma/        client, schema.prisma, migrations/
     ├── docs/openapi/  registry, responses, tags, modules, document, export, openapi.routes, __tests__/
     ├── modules/       one folder per resource (see example/)
+    ├── evals/         datasets, router and quality runners, rubric and report of `npm run evals`
     └── test/          setup.ts, integration/ (global setup, database helpers)
 ```
 
 ---
 
-## 4. How to Add a New Module
+## 4. Como adicionar um novo módulo
 
-`src/modules/example` is the reference. Replace `<m>` (kebab-case), `<Module>` (PascalCase), `<module>` (camelCase) and `<MODULE>` (UPPER_SNAKE) as in [CONVENTIONS.md §3](CONVENTIONS.md#3-naming-conventions).
+O `src/modules/example` é a referência. Substitua `<m>` (kebab-case), `<Module>` (PascalCase), `<module>` (camelCase) e `<MODULE>` (UPPER_SNAKE) como em [CONVENTIONS.md §3](CONVENTIONS.md#3-convenções-de-nomenclatura).
 
-1. **Copy the folder.** Copy `src/modules/example` to `src/modules/<m>` and rename the files and identifiers (`example` → `<m>`, `Example` → `<Module>`, `EXAMPLE` → `<MODULE>`, `/examples` → the plural path).
-2. **Model and migration.** Add the model to `schema.prisma`, then follow [§6](#6-changing-the-database) to create the migration and regenerate the client.
-3. **Schemas and DTOs.** Set the fields, limits and the sortable fields of `list-<m>-query.schema.ts` in `schemas/`; write the response schema (`<m>.schema.ts`) from the Prisma model. DTOs follow the schemas.
-4. **Repository.** Keep the five operations; add one finder per single-column unique key and set the filterable fields of `findMany`.
-5. **Use cases.** Put the business rules in the use cases (normalization, unique pre-checks with `ConflictError`).
-6. **Central registrations** (four files; forgetting one is the most common mistake):
+1. **Copie a pasta.** Copie `src/modules/example` para `src/modules/<m>` e renomeie os arquivos e identificadores (`example` → `<m>`, `Example` → `<Module>`, `EXAMPLE` → `<MODULE>`, `/examples` → o path no plural).
+2. **Model e migration.** Adicione o model ao `schema.prisma`, depois siga a [§6](#6-alterando-o-banco-de-dados) para criar a migration e regenerar o client.
+3. **Schemas e DTOs.** Defina os campos, os limites e os campos ordenáveis de `list-<m>-query.schema.ts` em `schemas/`; escreva o schema de resposta (`<m>.schema.ts`) a partir do model do Prisma. Os DTOs seguem os schemas.
+4. **Repositório.** Mantenha as cinco operações; adicione um finder por chave unique de uma coluna e defina os campos filtráveis do `findMany`.
+5. **Use cases.** Coloque as regras de negócio nos use cases (normalização, pré-verificações de unicidade com `ConflictError`).
+6. **Registros centrais** (quatro arquivos; esquecer um é o erro mais comum):
    - `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository);`
-   - `src/routes.ts`: `router.use(`${basePath}/<plural-path>`, <module>Route);` (a more specific path before its prefix)
+   - `src/routes.ts`: `router.use(`${basePath}/<plural-path>`, <module>Route);` (um path mais específico antes do seu prefixo)
    - `src/docs/openapi/modules.ts`: `import '@modules/<m>/<m>.openapi';`
-   - `src/docs/openapi/tags.ts`: the tag, matching the `tags` of the operations.
-7. **OpenAPI file.** Update paths, examples and responses in `<m>.openapi.ts`; add the module to the `modules` table in `openapi-contract.spec.ts`.
-8. **Tests.** Adjust the use case specs and the route spec, and the two integration specs (`<m>.repository.integration.spec.ts`, `<m>.api.integration.spec.ts`): the repository against PostgreSQL, and the API flow through HTTP.
-9. **Verify.** `npm run lint`, `npm run check:ts`, `npm run test:run` and `npm run test:integration` ([CONVENTIONS.md §18](CONVENTIONS.md#18-pull-request--definition-of-done)).
+   - `src/docs/openapi/tags.ts`: a tag, correspondendo às `tags` das operações.
+7. **Arquivo OpenAPI.** Atualize paths, exemplos e respostas em `<m>.openapi.ts`; adicione o módulo à tabela `modules` no `openapi-contract.spec.ts`.
+8. **Testes.** Ajuste as specs de use case e a spec de rota, e as duas specs de integração (`<m>.repository.integration.spec.ts`, `<m>.api.integration.spec.ts`): o repositório contra o PostgreSQL e o fluxo da API por HTTP.
+9. **Verifique.** `npm run lint`, `npm run check:ts`, `npm run test:run` e `npm run test:integration` ([CONVENTIONS.md §18](CONVENTIONS.md#18-pull-request--definição-de-pronto)).
 
-To remove the example from a project that kept it, delete `src/modules/example` (its integration specs go with it), its registrations (the four of step 6 and the entries in `openapi-contract.spec.ts`) and the `Example` model, then run `npm run prisma:generate`. Delete its migration folder if the table was never deployed; otherwise add a new migration that drops the table.
-
----
-
-## 5. How to Add or Change an Endpoint
-
-1. Add or change the Zod schema (`schemas/`) and the DTO.
-2. Add the route in `<m>.routes.ts`: `validateRequest({ ... })` then `controllerAdapter(<Module>Controller, '<method>')`.
-3. Add the method to the controller (status in the controller) and, for new behavior, a use case exported from `usecases/index.ts` and injected into the controller.
-4. Add the repository method to the interface and the implementation (writes inside `prismaCall`).
-5. Update `<m>.openapi.ts`: path, request, success response, `400`, `404` when there is an `{id}`, `409` when it can conflict, `...globalErrorResponses`.
-6. Add tests, then run the checks.
-
-The OpenAPI specs assume the five CRUD operations per module (a `POST` answers 201, a `DELETE` 204). A route outside that shape, for example `POST /orders/{id}/cancel` answering 200, needs the specs adapted: add an exception for its success status in `openapi-document.spec.ts`, and cover its `409` responses and its example in the module's own specs. They already check it against the Express routes and the global error responses.
+Para remover o exemplo de um projeto que o manteve, apague `src/modules/example` (as specs de integração dele vão junto), os registros dele (os quatro do passo 6 e as entradas em `openapi-contract.spec.ts`) e o model `Example`, depois rode `npm run prisma:generate`. Apague a pasta da migration dele se a tabela nunca foi implantada; caso contrário, adicione uma nova migration que apague a tabela.
 
 ---
 
-## 6. Changing the Database
+## 5. Como adicionar ou alterar um endpoint
 
-1. Edit `src/services/database/prisma/schema.prisma` (rules: [CONVENTIONS.md §16](CONVENTIONS.md#16-database-prisma-and-environment-variables)). Describe every new model, column, enum value, CHECK, index and foreign key in [DATA-MODEL.md](DATA-MODEL.md); `docs-coverage.spec.ts` fails when a model, column or enum value is missing.
-2. Create the migration. This writes to the database in `DATABASE_URL` and its shadow database, so confirm the target first:
+1. Adicione ou altere o schema Zod (`schemas/`) e o DTO.
+2. Adicione a rota em `<m>.routes.ts`: `validateRequest({ ... })` e depois `controllerAdapter(<Module>Controller, '<method>')`.
+3. Adicione o método ao controller (o status no controller) e, para um comportamento novo, um use case exportado de `usecases/index.ts` e injetado no controller.
+4. Adicione o método do repositório à interface e à implementação (escritas dentro do `prismaCall`).
+5. Atualize o `<m>.openapi.ts`: path, requisição, resposta de sucesso, `400`, `404` quando há um `{id}`, `409` quando pode haver conflito, `...globalErrorResponses`.
+6. Adicione testes e depois rode as verificações.
+
+As specs do OpenAPI presumem as cinco operações CRUD por módulo (um `POST` responde 201, um `DELETE` 204). Uma rota fora desse formato, por exemplo `POST /orders/{id}/cancel` respondendo 200, exige que as specs sejam adaptadas: adicione uma exceção para o status de sucesso dela em `openapi-document.spec.ts` e cubra as respostas `409` e o exemplo dela nas specs do próprio módulo. Elas já a verificam contra as rotas do Express e as respostas de erro globais.
+
+---
+
+## 6. Alterando o banco de dados
+
+1. Edite o `src/services/database/prisma/schema.prisma` (regras: [CONVENTIONS.md §16](CONVENTIONS.md#16-banco-de-dados-prisma-e-variáveis-de-ambiente)). Descreva todo novo model, coluna, valor de enum, CHECK, índice e chave estrangeira no [DATA-MODEL.md](DATA-MODEL.md); o `docs-coverage.spec.ts` falha quando um model, coluna ou valor de enum está ausente.
+2. Crie a migration. Isso escreve no banco de `DATABASE_URL` e no seu banco shadow, então confirme o destino primeiro:
    ```bash
    npm run prisma:migrate:dev -- --name add_column_status_to_table_examples
    ```
-3. Open the generated `migration.sql` and wrap it in `BEGIN;` … `COMMIT;`. Never edit a migration that is already committed: create a new one.
+3. Abra o `migration.sql` gerado e envolva-o em `BEGIN;` … `COMMIT;`. Nunca edite uma migration que já está commitada: crie uma nova.
 4. `npm run prisma:generate`.
-5. Update the response schema, the entity example in `<m>.openapi.ts`, the create/update schemas and the tests. `openapi-document.spec.ts` fails when the response schema and the Prisma model differ.
-6. Keep the migration compatible with the code that is still deployed: the pipeline applies it before the new code goes out ([below](#changing-the-schema-without-breaking-the-running-version)).
-7. Check the effect on existing data and constraints; when a new constraint could fail on current rows, write a diagnostic query and share it before applying.
-8. Run `npm run test:integration`. It applies every migration to an empty database and fails if the result differs from `schema.prisma` (a forgotten migration or a hand-edited SQL that does not match), then runs the repository and API specs on it. It does not see **your existing data**: a constraint that could fail on current rows still needs the diagnostic query of step 7.
+5. Atualize o schema de resposta, o exemplo de entidade no `<m>.openapi.ts`, os schemas de create/update e os testes. O `openapi-document.spec.ts` falha quando o schema de resposta e o model do Prisma diferem.
+6. Mantenha a migration compatível com o código que ainda está implantado: o pipeline a aplica antes de o código novo ser publicado ([abaixo](#alterando-o-schema-sem-quebrar-a-versão-em-execução)).
+7. Verifique o efeito nos dados e constraints existentes; quando uma nova constraint puder falhar nas linhas atuais, escreva uma consulta de diagnóstico e compartilhe-a antes de aplicar.
+8. Rode `npm run test:integration`. Ele aplica toda migration a um banco vazio e falha se o resultado diferir do `schema.prisma` (uma migration esquecida ou um SQL editado à mão que não corresponde), depois executa nele as specs de repositório e de API. Ele não vê **os seus dados existentes**: uma constraint que poderia falhar nas linhas atuais ainda precisa da consulta de diagnóstico do passo 7.
 
-### Changing the schema without breaking the running version
+### Alterando o schema sem quebrar a versão em execução
 
-The pipeline applies the migration first and deploys the new code afterwards, so for a moment the **old code runs on the new schema**, and if the deploy fails or is rolled back it keeps running there. A change is safe only if the old code still works on the new schema. Split a breaking change into steps, each its own release (*expand → migrate → contract*):
+O pipeline aplica a migration primeiro e implanta o código novo depois, então por um momento o **código antigo roda no schema novo**, e se o deploy falhar ou sofrer rollback ele continua rodando ali. Uma mudança só é segura se o código antigo ainda funciona no schema novo. Divida uma mudança que quebra compatibilidade em etapas, cada uma o seu próprio release (*expand → migrate → contract*):
 
-| Release | Schema | Code |
+| Release | Schema | Código |
 |---|---|---|
-| 1. Expand | Add the new column (nullable or with a default), table or index; keep the old one | Write both; keep reading the old one |
-| 2. Migrate | Backfill the existing rows with a migration or a script | Read the new one |
-| 3. Contract | Drop the old column, table or constraint, in a later release, once no deployed version uses it | Stop writing the old one before this release |
+| 1. Expand | Adicione a nova coluna (anulável ou com um padrão), tabela ou índice; mantenha o antigo | Escreva nos dois; continue lendo o antigo |
+| 2. Migrate | Preencha as linhas existentes com uma migration ou um script | Leia o novo |
+| 3. Contract | Apague a coluna, tabela ou constraint antiga, em um release posterior, quando nenhuma versão implantada a usar | Pare de escrever no antigo antes deste release |
 
-Examples: to rename a column, add the new one, copy, switch the code, drop the old one in a later release; to make a column `NOT NULL`, first make every writer fill it, backfill, and only then add the constraint. A migration that drops or renames something in the same release that stops using it breaks the old code during the deploy and cannot be rolled back with the application.
+Exemplos: para renomear uma coluna, adicione a nova, copie, troque o código e apague a antiga em um release posterior; para tornar uma coluna `NOT NULL`, primeiro faça todo escritor preenchê-la, preencha as linhas existentes e só então adicione a constraint. Uma migration que apaga ou renomeia algo no mesmo release que deixa de usá-lo quebra o código antigo durante o deploy e não pode sofrer rollback junto com a aplicação.
 
-### Rolling back
+### Fazendo rollback
 
-- **The application.** The pipeline deploys what is on the branch, so revert the change (`git revert -m 1 <merge commit>` for a merge commit) and merge the revert: the pipeline redeploys the previous code. For an emergency, `npx serverless deploy list --stage <stage>` lists the deployments that the prune plugin keeps (the last three) and `npx serverless rollback --timestamp <timestamp> --stage <stage>` redeploys one; it needs AWS credentials and skips the pipeline, so revert the commit as well or the next push deploys the bad version again.
-- **The database.** Migrations only go forward. Undo a change with a **new migration** that reverses it. Because each migration runs inside `BEGIN;` … `COMMIT;`, a failure leaves nothing applied, but Prisma records the migration as failed and refuses the next `migrate deploy`: fix the SQL, then follow the Prisma guidance for a failed migration (`prisma migrate resolve --rolled-back <name>`) before redeploying.
-- **Why the steps above matter.** An application rollback is safe only when the previous version still works on the current schema, which is exactly what *expand → migrate → contract* keeps true.
+- **A aplicação.** O pipeline implanta o que está na branch, então reverta a mudança (`git revert -m 1 <merge commit>` para um merge commit) e faça o merge do revert: o pipeline reimplanta o código anterior. Em uma emergência, `npx serverless deploy list --stage <stage>` lista os deploys que o plugin de prune mantém (os três últimos) e `npx serverless rollback --timestamp <timestamp> --stage <stage>` reimplanta um deles; ele precisa de credenciais da AWS e pula o pipeline, então reverta o commit também, ou o próximo push implantará a versão ruim de novo.
+- **O banco de dados.** As migrations só avançam. Desfaça uma mudança com uma **nova migration** que a reverta. Como cada migration roda dentro de `BEGIN;` … `COMMIT;`, uma falha não deixa nada aplicado, mas o Prisma registra a migration como falha e recusa o próximo `migrate deploy`: corrija o SQL e depois siga a orientação do Prisma para uma migration com falha (`prisma migrate resolve --rolled-back <name>`) antes de reimplantar.
+- **Por que os passos acima importam.** Um rollback da aplicação só é seguro quando a versão anterior ainda funciona no schema atual, que é exatamente o que o *expand → migrate → contract* mantém verdadeiro.
 
 ---
 
-## 7. Adding an Environment Variable
+## 7. Adicionando uma variável de ambiente
 
-1. Declare it in the Zod schema of `src/config/env.ts` with its type, its range and, if it is optional, a `.default(...)`; expose it in the object `parseEnv` returns. A required variable gets `{ error: 'is required' }`; never cast a string to a type without validating it.
-2. Add it to `.env.example`.
-3. If the Lambda reads it: add it to `provider.environment` in `serverless.yml`. A **required** variable also goes in the `env:` of **both** deploy steps in `.github/workflows/deploy.yml`, with the GitHub secret (or variable) created in the `dev` and `prd` environments. An **optional** one with a default can be written `${env:NAME, "default"}` in `serverless.yml` and needs the deploy steps only to be overridden.
-4. Add a test for the new rule in `src/config/__tests__/env.spec.ts`. If it is `required`, also add a test value to `src/test/setup.ts`, or every spec that imports `config/env.ts` fails at load time.
-5. Document it in the table in [§1](#1-getting-started).
+1. Declare-a no schema Zod de `src/config/env.ts` com seu tipo, seu intervalo e, se for opcional, um `.default(...)`; exponha-a no objeto que o `parseEnv` retorna. Uma variável obrigatória recebe `{ error: 'is required' }`; nunca faça cast de uma string para um tipo sem validar.
+2. Adicione-a ao `.env.example`.
+3. Se o Lambda a lê: adicione-a a `provider.environment` no `serverless.yml`. Uma variável **obrigatória** também vai no `env:` dos **dois** steps de deploy em `.github/workflows/deploy.yml`, com o secret (ou variável) do GitHub criado nos environments `dev` e `prd`. Uma **opcional** com padrão pode ser escrita como `${env:NAME, "default"}` no `serverless.yml` e só precisa dos steps de deploy para ser sobrescrita.
+4. Adicione um teste para a nova regra em `src/config/__tests__/env.spec.ts`. Se ela for `required`, adicione também um valor de teste em `src/test/setup.ts`, ou toda spec que importa o `config/env.ts` falha no carregamento.
+5. Documente-a na tabela da [§1](#1-primeiros-passos).
 
 ---
 
 ## 8. OpenAPI / Swagger
 
-- Set `DOCS_ENABLED=true` and run `npm run dev`: Swagger UI is at `http://localhost:<PORT>/docs` and the JSON at `/docs/openapi.json`. Neither is available in the Lambda.
-- Everything is written by hand in `<m>.openapi.ts`; the specs in `src/docs/openapi/__tests__/` keep it honest:
-  - `openapi-document.spec.ts`: documented operations = Express routes; success status per method; global error responses and their `x-request-id` header; `400`/`404`/`409` rules; tags, `$ref`s and unused components; response schemas = Prisma models.
-  - `openapi-contract.spec.ts`: every documented example runs through the real pipeline.
-  - `openapi-errors.spec.ts`: error bodies match their schemas.
-- Run them after any contract change: `npm run test:run -- src/docs`.
-- An example in the document must be accepted by the real use case: the contract spec sends it through with a repository mock that finds only the example's own id.
+- Defina `DOCS_ENABLED=true` e rode `npm run dev`: o Swagger UI fica em `http://localhost:<PORT>/docs` e o JSON em `/docs/openapi.json`. Nenhum dos dois está disponível no Lambda.
+- Tudo é escrito à mão em `<m>.openapi.ts`; as specs em `src/docs/openapi/__tests__/` o mantêm honesto:
+  - `openapi-document.spec.ts`: operações documentadas = rotas do Express; status de sucesso por método; respostas de erro globais e o header `x-request-id` delas; regras de `400`/`404`/`409`; tags, `$ref`s e components não usados; schemas de resposta = models do Prisma.
+  - `openapi-contract.spec.ts`: todo exemplo documentado passa pelo pipeline real.
+  - `openapi-errors.spec.ts`: os corpos de erro correspondem aos seus schemas.
+- Rode-as depois de qualquer mudança de contrato: `npm run test:run -- src/docs`.
+- Um exemplo no documento deve ser aceito pelo use case real: a spec de contrato o envia com um mock de repositório que encontra apenas o id do próprio exemplo.
 
 ---
 
-## 9. Error Handling
+## 9. Tratamento de erros
 
-Throw the class that matches the situation ([ARCHITECTURE.md §9](ARCHITECTURE.md#9-error-handling)); never build an error response in a use case or controller. To add an error type:
+Lance a classe que corresponde à situação ([ARCHITECTURE.md §9](ARCHITECTURE.md#9-tratamento-de-erros)); nunca monte uma resposta de erro em um use case ou controller. Para adicionar um tipo de erro:
 
-1. Add the subclass to `src/shared/errors/app-error.ts`.
-2. Add its `code` to `appErrorResponseSchema` (`src/shared/schemas/error-response.schema.ts`).
-3. If the status is new, add a response in `src/docs/openapi/responses.ts` and reference it from the operations that can return it.
-4. Add it to the list in `openapi-errors.spec.ts`.
+1. Adicione a subclasse em `src/shared/errors/app-error.ts`.
+2. Adicione o `code` dela ao `appErrorResponseSchema` (`src/shared/schemas/error-response.schema.ts`).
+3. Se o status for novo, adicione uma resposta em `src/docs/openapi/responses.ts` e referencie-a nas operações que podem retorná-la.
+4. Adicione-a à lista em `openapi-errors.spec.ts`.
 
 ---
 
-## 10. Testing
+## 10. Testes
 
-Two suites, both Vitest with Supertest:
+Duas suítes, ambas Vitest com Supertest:
 
-| Suite | Command | Needs | Covers |
+| Suíte | Comando | Precisa de | Cobre |
 |---|---|---|---|
-| **Unit** | `npm run test:run` | nothing | Use cases (mocked repository), routes (mocked controller), middlewares, logger, environment validation, `safeCompare`, `prismaCall`, and the OpenAPI specs. Seconds, runs anywhere. |
-| **Integration** | `npm run test:integration` | PostgreSQL (`docker compose up -d`) and `TEST_DATABASE_URL` | The repository and the whole API on a real database: constraints, column limits, ordering and pagination, concurrent writes, the Prisma errors that `prismaCall` translates, and that the migrations produce exactly `schema.prisma`. About twenty seconds, most of it applying the migrations. |
+| **Unitária** | `npm run test:run` | nada | Use cases (repositório mockado), rotas (controller mockado), middlewares, logger, validação do ambiente, `safeCompare`, `prismaCall` e as specs do OpenAPI. Segundos, roda em qualquer lugar. |
+| **Integração** | `npm run test:integration` | PostgreSQL (`docker compose up -d`) e `TEST_DATABASE_URL` | O repositório e a API inteira em um banco real: constraints, limites de coluna, ordenação e paginação, escritas concorrentes, os erros do Prisma que o `prismaCall` traduz e que as migrations produzem exatamente o `schema.prisma`. Cerca de vinte segundos, a maior parte aplicando as migrations. |
 
-How the integration suite works:
+Como a suíte de integração funciona:
 
-- `src/test/integration/global-setup.ts` runs once: it applies the migrations to `TEST_DATABASE_URL` and compares the result with `schema.prisma`.
-- **Safety.** The database name must end with `_test` or the run stops: every spec starts with `resetDatabase()`, which empties every table. Never point `TEST_DATABASE_URL` at a database that holds data you want.
-- The specs share the database, so they run one file at a time; write each test to start from an empty database and not to depend on another.
-- In CI, the `integration` job runs them against a PostgreSQL service container, and a failure stops the migrations and the deploy.
+- O `src/test/integration/global-setup.ts` roda uma vez: ele aplica as migrations ao `TEST_DATABASE_URL` e compara o resultado com o `schema.prisma`.
+- **Segurança.** O nome do banco precisa terminar em `_test` ou a execução para: toda spec começa com `resetDatabase()`, que esvazia todas as tabelas. Nunca aponte o `TEST_DATABASE_URL` para um banco que guarde dados que você quer.
+- As specs compartilham o banco, então rodam um arquivo por vez; escreva cada teste para começar de um banco vazio e não depender de outro.
+- No CI, o job `integration` as executa contra um service container de PostgreSQL, e uma falha interrompe as migrations e o deploy.
 
-Patterns to follow: `src/modules/example/__tests__/` (the `*.integration.spec.ts` files too) and [CONVENTIONS.md §14](CONVENTIONS.md#14-tests). The unit specs set `DATABASE_URL` and `API_KEY` test values in `src/test/setup.ts`, so they never read your `.env`.
+Padrões a seguir: `src/modules/example/__tests__/` (inclusive os arquivos `*.integration.spec.ts`) e [CONVENTIONS.md §14](CONVENTIONS.md#14-testes). As specs unitárias definem valores de teste de `DATABASE_URL`, `API_KEY` e `JWT_SECRET` em `src/test/setup.ts`, então nunca leem o seu `.env`.
 
-The tests do not cover your existing data, the performance of a query, or the behavior under many Lambda containers at once ([SERVERLESS.md](SERVERLESS.md)).
+Os testes não cobrem os seus dados existentes, o desempenho de uma query nem o comportamento com muitos containers do Lambda ao mesmo tempo ([SERVERLESS.md](SERVERLESS.md)).
 
 ---
 
-## 11. Deployment
+## 11. Deploy
 
-The workflow `.github/workflows/deploy.yml` runs on pull requests and pushes to `develop` and `main`, and on demand.
+O workflow `.github/workflows/deploy.yml` roda em pull requests e em pushes para `develop` e `main`, e sob demanda.
 
-| Job | When | What |
+| Job | Quando | O que faz |
 |---|---|---|
-| `validate` | always | `npm ci`, `prisma generate`, lint, type check, `npm run test:run` |
-| `integration` | always | `npm run test:integration` against a PostgreSQL service container |
-| `migrate-dev` → `deploy-dev` | push to `develop`, after `validate` and `integration` | `prisma migrate deploy`, then `serverless deploy --stage dev` |
-| `migrate-prod` → `deploy-prod` | push to `main`, after `validate` and `integration` | the same for `--stage prod` |
+| `validate` | sempre | `npm ci`, `prisma generate`, lint, checagem de tipos, `npm run test:run` |
+| `integration` | sempre | `npm run test:integration` contra um service container de PostgreSQL |
+| `migrate-dev` → `deploy-dev` | push para `develop`, depois de `validate` e `integration` | `prisma migrate deploy`, depois `serverless deploy --stage dev` |
+| `migrate-prod` → `deploy-prod` | push para `main`, depois de `validate` e `integration` | o mesmo para `--stage prod` |
 
-Set up once per project, in GitHub → Settings → Environments (`dev` and `prd`):
+Configure uma vez por projeto, em GitHub → Settings → Environments (`dev` e `prd`):
 
-| Kind | Name | Value |
+| Tipo | Nome | Valor |
 |---|---|---|
-| Variable | `AWS_ROLE_ARN` | ARN of the IAM role the workflow assumes through GitHub OIDC (`id-token: write`) |
-| Variable | `AWS_REGION` | `sa-east-1`, matching `provider.region` |
-| Secret | `DATABASE_URL` | Connection string the Lambda uses (a pooled endpoint is fine) |
-| Secret | `DIRECT_DATABASE_URL` | Direct connection string for `prisma migrate deploy`: a pooler such as PgBouncer can break the schema engine. Without a pooler, use the same value as `DATABASE_URL`. |
-| Secret | `API_KEY` | The value clients send as `x-api-key` |
+| Variable | `AWS_ROLE_ARN` | ARN da role IAM que o workflow assume por meio do GitHub OIDC (`id-token: write`) |
+| Variable | `AWS_REGION` | `sa-east-1`, correspondendo a `provider.region` |
+| Secret | `DATABASE_URL` | Connection string que o Lambda usa (um endpoint com pool serve) |
+| Secret | `DIRECT_DATABASE_URL` | Connection string direta para o `prisma migrate deploy`: um pooler como o PgBouncer pode quebrar o schema engine. Sem um pooler, use o mesmo valor de `DATABASE_URL`. |
+| Secret | `API_KEY` | O valor que os clientes enviam como `x-api-key` |
+| Secret | `JWT_SECRET` | Assina os tokens de acesso; um valor aleatório diferente por stage |
 
-The first deploy of a stage needs the S3 bucket named in `provider.deploymentBucket` (`<service>-deployments-<stage>`). If Serverless reports that it does not exist, create it once per stage (private, with encryption).
+O primeiro deploy de um stage precisa do bucket S3 nomeado em `provider.deploymentBucket` (`<service>-deployments-<stage>`). Se o Serverless informar que ele não existe, crie-o uma vez por stage (privado, com criptografia).
 
-A push to `develop` or `main` deploys. Merge only what you want released.
+Um push para `develop` ou `main` faz deploy. Faça merge apenas do que você quer lançar.
 
-### Protecting production
+### Protegendo a produção
 
-A migration or a deploy that reaches `prd` by an accidental merge is hard to undo, so add these protections in GitHub (they are repository settings, not code):
+Uma migration ou um deploy que chega ao `prd` por um merge acidental é difícil de desfazer, então adicione estas proteções no GitHub (são configurações do repositório, não código):
 
-- **Required reviewers on the `prd` environment** (Settings → Environments → `prd`). Both `migrate-prod` and `deploy-prod` use the environment, so each waits for an approval: someone sees the migration and approves it, and approves the deploy. Add a wait timer if you want a pause between them.
-- **A branch protection rule on `main`** that requires pull requests and the checks `validate` and `integration` to pass.
-- **Branch `develop` as staging.** Everything reaches `dev` first; `main` receives only what was already running there.
-- Read the migration of the pull request before approving it: a `DROP`, a `RENAME` or a new `NOT NULL` in the same release that changes the code breaks the rolling version ([§6](#6-changing-the-database)).
-
----
-
-## 12. Development Workflow
-
-1. Work on `develop` (or a branch created for the task) and keep each change focused.
-2. Before asking for review: lint, type check and both test suites pass (`npm run test:run` and `npm run test:integration`), and the diff contains only intended files.
-3. Commit messages follow conventional commits: `<type>: <summary>`, a blank line and a body.
-4. Open a pull request using the template in `.github/pull_request_template.md`. CI runs `validate` on it.
-5. Migrations reach each environment through the pipeline when the change is merged into `develop` or `main`.
+- **Required reviewers no environment `prd`** (Settings → Environments → `prd`). Tanto o `migrate-prod` quanto o `deploy-prod` usam o environment, então cada um espera uma aprovação: alguém vê a migration e a aprova, e aprova o deploy. Adicione um wait timer se quiser uma pausa entre eles.
+- **Uma branch protection rule em `main`** que exija pull requests e a aprovação dos checks `validate` e `integration`.
+- **A branch `develop` como staging.** Tudo chega ao `dev` primeiro; a `main` recebe apenas o que já estava rodando lá.
+- Leia a migration do pull request antes de aprová-la: um `DROP`, um `RENAME` ou um novo `NOT NULL` no mesmo release que muda o código quebra a versão em execução ([§6](#6-alterando-o-banco-de-dados)).
 
 ---
 
-## 13. Definition of Done
+## 12. Fluxo de desenvolvimento
 
-[CONVENTIONS.md §18](CONVENTIONS.md#18-pull-request--definition-of-done).
-
----
-
-## 14. Common Pitfalls
-
-1. **Forgetting a central registration.** A module needs entries in `shared/container/index.ts`, `routes.ts`, `docs/openapi/modules.ts` and `docs/openapi/tags.ts`. `openapi-document.spec.ts` fails if `routes.ts`, `modules.ts` and `tags.ts` disagree; the unit suite does not check `shared/container/index.ts`, because the contract spec registers its own repository mocks. A missing registration is caught by the integration spec of the API, which uses the real container; without it, it shows up at runtime as a tsyringe resolution error.
-2. **Route mount order.** A router mounted under a prefix of another path captures it through `/:id`. Mount the more specific path first.
-3. **Assuming OpenAPI is derived from the code.** Paths, examples and response schemas are hand-written. The specs catch most drift, but not response nullability, and they assume the five CRUD operations per module.
-4. **Assuming the request container gives request-scoped dependencies.** It does not; nothing is registered with a scoped lifecycle.
-5. **Expecting use cases to detect missing records on update/delete.** They do not check existence; the 404 comes from `prismaCall` translating Prisma `P2025`. A use case that needs the record before writing must fetch it itself.
-6. **Prisma `undefined` filters.** Passing `undefined` in a `findMany` filter removes that condition instead of matching null. Check the complete key.
-7. **Skipping `prisma generate`.** Type check and tests fail without a generated client, and it must be regenerated after every schema change.
-8. **Using `npm run test` in a script expecting it to exit.** It starts watch mode in an interactive terminal; use `npm run test:run`.
-9. **Pushing to `develop` or `main` deploys.** The workflow deploys after validation.
-10. **New env vars missing in deployment.** See [§7](#7-adding-an-environment-variable): the Lambda only receives what `serverless.yml` lists.
-11. **Ignoring the value returned by `openApiRegistry.register()`.** Passing the original schema to `registerPath` inlines it and leaves an unused component; `openapi-document.spec.ts` fails on unused components.
-12. **OpenAPI examples that break a business rule.** The contract spec sends each documented example through the real use cases; an example that a use case rejects fails the spec with that error.
-13. **Line endings.** The repository uses LF (`.gitattributes`). `sed -i` or an editor on Windows can rewrite a file's endings and show a whole-file diff; check with `git ls-files --eol <file>`.
-14. **A migration that works only on the data you have.** The integration tests apply the migrations to an empty database: they prove the SQL runs and matches the schema, not that it works on your rows. Apply new migrations to a development database with realistic data before the pull request.
-15. **`serverless.yml` warns about `nodejs24.x`.** Serverless 3 does not know the runtime in its configuration schema and prints a validation warning; the deploy works. It is tracked as a known item of the template.
-16. **An `API_KEY` shorter than 16 characters.** The app refuses to start, and so do the integration tests and any script that loads `config/env.ts`. `.env.example` ships a long placeholder; replace it with a random value.
-17. **`test:integration` fails with a missing `TEST_DATABASE_URL`, or refuses the database.** Copy the variable from `.env.example`, start the database (`docker compose up -d`), and make sure the name ends with `_test`. A Docker volume created before the `_test` database existed lacks it: create it as described in [§1](#1-getting-started).
-18. **Port 5432 already in use.** Set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`, `SHADOW_DATABASE_URL` and `TEST_DATABASE_URL`.
-19. **Logging with `console`, or logging request data.** Use `logger`, which adds the request id, and never log a header, a body, a key or a connection string ([CONVENTIONS.md §15](CONVENTIONS.md#15-imports-and-formatting)).
-20. **Losing the request id in a new place.** The request context starts after the body parser; code that runs before it, or in an event listener, gets no id from it and must receive `requestId` explicitly (as `accessLogMiddleware` and `errorHandler` do).
-21. **Too many database connections on Lambda.** Each container opens up to `DB_POOL_MAX` connections: see [SERVERLESS.md](SERVERLESS.md#database-connections).
-22. **A 429 that the application never produced.** API Gateway throttles the whole API (`serverless.yml`) before the Lambda runs, so there is no log line of the application for it, only the gateway metrics.
-23. **A lockfile that works on your machine but fails `npm ci` on the CI.** The CI runs on Linux. A lockfile generated on Windows or macOS, especially with `npm install --package-lock-only`, can leave out optional dependencies of other platforms, and `npm ci` then stops with `Missing: <package> from lock file`. After you change a dependency, regenerate the lockfile on Linux with the Node of the CI and check `npm ci` there before the push: `docker run --rm -v "${PWD}:/app" -w /app node:24-slim sh -c "npm install --package-lock-only && npm ci"` (PowerShell; use `$(pwd)` in a POSIX shell). The Dependabot pull requests do not have this problem: they run on Linux.
-24. **Findings of `npm run audit:prod`.** The script runs `npm audit --omit=dev`, and new advisories appear without any change here, so run it at the end of a task and compare the result with this list. It does not gate the CI: three findings cannot be fixed yet, and a gate would fail every run.
-   - **Known:** three findings in the Prisma CLI chain (`effect` → `@prisma/config` → `prisma`). `npm audit` counts them because `@prisma/client` lists `prisma` as a peer, but the Lambda bundle imports none of them, and the only fix it offers downgrades `prisma` to 6.12. Treat them as known until Prisma releases a fix, and do not run `npm audit fix --force`.
-   - **Anything else** is new: report it, and fix what has a fix by changing the lockfile only, on Linux like pitfall 23: `npm audit fix --omit=dev --package-lock-only` in the same kind of container. Without `--omit=dev` it also changes the development tools.
-25. **The runtime DMMF of Prisma 7 lists no enums.** `Prisma.dmmf.datamodel.enums` is empty (and it does not describe unique constraints either), so a spec that loops over it checks nothing and passes. Read the enums from `$Enums` of `@prisma/client` (`Object.keys($Enums.Status)`), as `docs-coverage.spec.ts` does.
+1. Trabalhe em `develop` (ou em uma branch criada para a tarefa) e mantenha cada mudança focada.
+2. Antes de pedir revisão: lint, checagem de tipos e as duas suítes de teste passam (`npm run test:run` e `npm run test:integration`), e o diff contém apenas os arquivos pretendidos.
+3. As mensagens de commit seguem conventional commits: `<type>: <summary>`, uma linha em branco e um corpo.
+4. Abra um pull request usando o template em `.github/pull_request_template.md`. O CI executa o `validate` nele.
+5. As migrations chegam a cada environment pelo pipeline quando a mudança é mesclada em `develop` ou `main`.
 
 ---
 
-## 15. Quick Reference
+## 13. Definição de pronto
+
+[CONVENTIONS.md §18](CONVENTIONS.md#18-pull-request--definição-de-pronto).
+
+---
+
+## 14. Armadilhas comuns
+
+1. **Esquecer um registro central.** Um módulo precisa de entradas em `shared/container/index.ts`, `routes.ts`, `docs/openapi/modules.ts` e `docs/openapi/tags.ts`. O `openapi-document.spec.ts` falha se `routes.ts`, `modules.ts` e `tags.ts` discordarem; a suíte unitária não verifica o `shared/container/index.ts`, porque a spec de contrato registra os próprios mocks de repositório. Um registro ausente é pego pela spec de integração da API, que usa o container real; sem ela, aparece em runtime como um erro de resolução do tsyringe.
+2. **Ordem de montagem das rotas.** Um router montado sob um prefixo de outro path o captura por meio de `/:id`. Monte primeiro o path mais específico.
+3. **Presumir que o OpenAPI é derivado do código.** Paths, exemplos e schemas de resposta são escritos à mão. As specs pegam a maior parte dos desvios, mas não a nulabilidade das respostas, e presumem as cinco operações CRUD por módulo.
+4. **Presumir que o container da requisição dá dependências com escopo de requisição.** Ele não dá; nada é registrado com ciclo de vida com escopo.
+5. **Esperar que os use cases detectem registros ausentes em update/delete.** Eles não verificam a existência; o 404 vem do `prismaCall` traduzindo o `P2025` do Prisma. Um use case que precisa do registro antes de escrever deve buscá-lo por conta própria.
+6. **Filtros `undefined` do Prisma.** Passar `undefined` em um filtro de `findMany` remove essa condição em vez de casar com null. Verifique a chave completa.
+7. **Pular o `prisma generate`.** A checagem de tipos e os testes falham sem um client gerado, e ele precisa ser regenerado após toda mudança de schema.
+8. **Usar `npm run test` em um script esperando que ele termine.** Ele inicia o modo watch em um terminal interativo; use `npm run test:run`.
+9. **Um push para `develop` ou `main` faz deploy.** O workflow faz o deploy depois da validação.
+10. **Novas variáveis de ambiente ausentes no deploy.** Veja a [§7](#7-adicionando-uma-variável-de-ambiente): o Lambda só recebe o que o `serverless.yml` lista.
+11. **Ignorar o valor retornado por `openApiRegistry.register()`.** Passar o schema original ao `registerPath` o coloca inline e deixa um component sem uso; o `openapi-document.spec.ts` falha em components sem uso.
+12. **Exemplos do OpenAPI que quebram uma regra de negócio.** A spec de contrato envia cada exemplo documentado pelos use cases reais; um exemplo que um use case rejeita faz a spec falhar com esse erro.
+13. **Finais de linha.** O repositório usa LF (`.gitattributes`). O `sed -i` ou um editor no Windows pode reescrever os finais de linha de um arquivo e mostrar um diff do arquivo inteiro; confira com `git ls-files --eol <file>`.
+14. **Uma migration que só funciona com os dados que você tem.** Os testes de integração aplicam as migrations a um banco vazio: provam que o SQL executa e corresponde ao schema, não que funciona nas suas linhas. Aplique as novas migrations a um banco de desenvolvimento com dados realistas antes do pull request.
+15. **O `serverless.yml` avisa sobre `nodejs24.x`.** O Serverless 3 não conhece o runtime no seu schema de configuração e imprime um aviso de validação; o deploy funciona. Isso está registrado como um item conhecido do template.
+16. **Uma `API_KEY` menor que 16 caracteres.** A aplicação se recusa a iniciar, e os testes de integração e qualquer script que carregue o `config/env.ts` também. O `.env.example` traz um placeholder longo; substitua-o por um valor aleatório.
+17. **O `test:integration` falha por falta do `TEST_DATABASE_URL`, ou recusa o banco.** Copie a variável do `.env.example`, inicie o banco (`docker compose up -d`) e confira que o nome termina em `_test`. Um volume do Docker criado antes de o banco `_test` existir não o tem: crie-o como descrito na [§1](#1-primeiros-passos).
+18. **Porta 5432 já em uso.** Defina `DB_PORT` no `.env` e use a mesma porta em `DATABASE_URL`, `SHADOW_DATABASE_URL` e `TEST_DATABASE_URL`.
+19. **Registrar logs com `console`, ou registrar dados da requisição.** Use o `logger`, que adiciona o request id, e nunca registre um header, um body, uma chave ou uma connection string ([CONVENTIONS.md §15](CONVENTIONS.md#15-imports-e-formatação)).
+20. **Perder o request id em um lugar novo.** O contexto da requisição começa depois do body parser; o código que roda antes dele, ou em um event listener, não recebe o id por ele e precisa receber o `requestId` explicitamente (como o `accessLogMiddleware` e o `errorHandler` fazem).
+21. **Conexões demais com o banco no Lambda.** Cada container abre até `DB_POOL_MAX` conexões: veja o [SERVERLESS.md](SERVERLESS.md#conexões-com-o-banco-de-dados).
+22. **Um 429 que a aplicação nunca produziu.** O API Gateway limita toda a API (`serverless.yml`) antes de o Lambda executar, então não há linha de log da aplicação para ele, apenas as métricas do gateway.
+23. **Um lockfile que funciona na sua máquina mas falha no `npm ci` do CI.** O CI roda no Linux. Um lockfile gerado no Windows ou no macOS, especialmente com `npm install --package-lock-only`, pode deixar de fora dependências opcionais de outras plataformas, e o `npm ci` então para com `Missing: <package> from lock file`. Depois de mudar uma dependência, regenere o lockfile no Linux com o Node do CI e confira o `npm ci` lá antes do push: `docker run --rm -v "${PWD}:/app" -w /app node:24-slim sh -c "npm install --package-lock-only && npm ci"` (PowerShell; use `$(pwd)` em um shell POSIX). Os pull requests do Dependabot não têm esse problema: eles rodam no Linux.
+24. **Achados do `npm run audit:prod`.** O script executa `npm audit --omit=dev`, e novos advisories aparecem sem qualquer mudança aqui, então rode-o ao fim de uma tarefa e compare o resultado com esta lista. Ele não bloqueia o CI: três achados ainda não podem ser corrigidos, e um bloqueio faria toda execução falhar.
+   - **Conhecidos:** três achados na cadeia da CLI do Prisma (`effect` → `@prisma/config` → `prisma`). O `npm audit` os conta porque o `@prisma/client` lista o `prisma` como peer, mas o bundle do Lambda não importa nenhum deles, e a única correção que ele oferece faz downgrade do `prisma` para a 6.12. Trate-os como conhecidos até o Prisma lançar uma correção, e não rode `npm audit fix --force`.
+   - **Qualquer outra coisa** é nova: reporte-a e corrija o que tiver correção mudando apenas o lockfile, no Linux como na armadilha 23: `npm audit fix --omit=dev --package-lock-only` no mesmo tipo de container. Sem `--omit=dev` ele também muda as ferramentas de desenvolvimento.
+25. **O DMMF de runtime do Prisma 7 não lista enums.** O `Prisma.dmmf.datamodel.enums` é vazio (e também não descreve constraints unique), então uma spec que o percorre não verifica nada e passa. Leia os enums de `$Enums` de `@prisma/client` (`Object.keys($Enums.Status)`), como o `docs-coverage.spec.ts` faz.
+26. **O `openapi-document.spec.ts` presume CRUD.** Ele espera 201 em todo POST, só a API key como segurança, o `Unauthorized` como 401, um 400 em toda operação e um schema de resposta para cada model do Prisma. Uma operação fora desse padrão (as rotas de `/auth`, um model que nunca é devolvido como está) entra nas listas comentadas do topo da spec (`SUCCESS_STATUS_BY_OPERATION`, `BEARER_OPERATIONS`, `INTERNAL_MODELS`...), não em um `if` no meio de um teste.
+27. **Um schema Zod com `.pipe()` perde o formato no OpenAPI.** O `z.string().trim().toLowerCase().pipe(z.email())` normaliza antes de validar, mas o documento gerado mostra só `type: string`, sem `format` nem `maxLength`. Declare-os com `.openapi({ type: 'string', format: 'email', maxLength: 254 })`, como em `login.schema.ts`. Normalize antes do `z.email()`: sem isso, um e-mail com maiúsculas ou espaços recebe 400 em vez de ser aceito.
+28. **Uma chave estrangeira composta com uma coluna nula não é conferida.** O PostgreSQL usa `MATCH SIMPLE`: se qualquer coluna da chave é nula, a linha passa sem checar nada. O `AuditLog` usa isso de propósito (`team_id` nulo no acesso negado, com a FK `(team_id, tenant_id)` conferindo o resto), mas só porque um CHECK `(team_id IS NULL) = (status = 'TEAM_ACCESS_DENIED')` fecha o buraco. Sem um CHECK assim, uma coluna opcional numa FK composta deixa o isolamento entre tenants sem garantia.
+29. **Um script que importa `@config/env` precisa definir as variáveis antes do import.** O `env.ts` valida as variáveis quando é carregado, e um `import` estático é içado para antes de qualquer linha do arquivo, então um `process.env.X ??= ...` escrito antes dele chega tarde e o script para com "Invalid environment variables". Defina os valores e carregue o que depende do `env` com `await import()` dentro de uma função `main`, como o `src/evals/run.ts` faz para rodar sem `.env`. Os valores definidos só satisfazem a validação: nada se conecta a eles.
+
+---
+
+## 15. Referência rápida
 
 ```
 npm run dev                 local server (Swagger UI with DOCS_ENABLED=true)
@@ -342,12 +356,12 @@ npm run prisma:generate     after every schema change
 npm run prisma:migrate:dev -- --name <name>
 ```
 
-| I want to… | Go to |
+| Eu quero… | Vá para |
 |---|---|
-| Add a resource | [§4](#4-how-to-add-a-new-module) |
-| Change the database | [§6](#6-changing-the-database) |
-| Add a configuration value | [§7](#7-adding-an-environment-variable) |
-| Understand a failing OpenAPI spec | [§8](#8-openapi--swagger) |
-| Set up deployment | [§11](#11-deployment) |
-| Make a risky migration safely | [§6](#changing-the-schema-without-breaking-the-running-version) |
-| Understand the limits of Lambda | [SERVERLESS.md](SERVERLESS.md) |
+| Adicionar um recurso | [§4](#4-como-adicionar-um-novo-módulo) |
+| Mudar o banco de dados | [§6](#6-alterando-o-banco-de-dados) |
+| Adicionar um valor de configuração | [§7](#7-adicionando-uma-variável-de-ambiente) |
+| Entender uma spec do OpenAPI que falha | [§8](#8-openapi--swagger) |
+| Configurar o deploy | [§11](#11-deploy) |
+| Fazer uma migration arriscada com segurança | [§6](#alterando-o-schema-sem-quebrar-a-versão-em-execução) |
+| Entender os limites do Lambda | [SERVERLESS.md](SERVERLESS.md) |

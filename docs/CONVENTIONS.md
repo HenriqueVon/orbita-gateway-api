@@ -1,100 +1,100 @@
-# My Service API Conventions
+# Convenções do Órbita Gateway API
 
-## 1. Purpose
+## 1. Finalidade
 
-This document answers one question: **when I write new code in this repository, which rules must I follow?** It is a rule book. Most rules come from the code the template was extracted from and are enforced by tooling or tests; others record decisions, such as the design and readability principles in [Section 2](#2-general-principles).
+Este documento responde a uma pergunta: **quando eu escrevo código novo neste repositório, quais regras devo seguir?** É um livro de regras. A maioria das regras vem do código de que o template foi extraído e é aplicada por ferramentas ou testes; outras registram decisões, como os princípios de design e legibilidade da [Seção 2](#2-princípios-gerais).
 
-| Document | Answers |
+| Documento | Responde |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built today, including known inconsistencies. |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | How to work in the repository: setup, commands, step-by-step guides. |
-| **CONVENTIONS.md** | Which rules new code follows. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Como o sistema é construído hoje, incluindo inconsistências conhecidas. |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Como trabalhar no repositório: configuração, comandos, guias passo a passo. |
+| **CONVENTIONS.md** | Quais regras o código novo segue. |
 
-New code follows these conventions. Deviating from a **MUST** or **SHOULD** requires an explicit justification in the pull request. Existing code that breaks a rule is listed in [Section 17](#17-code-that-should-not-be-copied); it is not a precedent.
+O código novo segue estas convenções. Desviar-se de um **MUST** ou **SHOULD** exige uma justificativa explícita no pull request. O código existente que quebra uma regra está listado na [Seção 17](#17-código-que-não-deve-ser-copiado); ele não é um precedente.
 
-| Level | Meaning |
+| Nível | Significado |
 |---|---|
-| **MUST** | Required: a project invariant, enforced by tooling or tests, needed for correct behavior, or a consolidated architectural decision. |
-| **SHOULD** | Strongly established convention; exceptions are possible but must be justified. |
-| **AVOID** | Identified as an inconsistency, legacy, accidental behavior or known problem, or a pattern that must not be introduced without an explicit decision. Do not replicate or introduce it. |
+| **MUST** | Obrigatório: uma invariante do projeto, aplicada por ferramentas ou testes, necessária para o comportamento correto, ou uma decisão arquitetural consolidada. |
+| **SHOULD** | Convenção fortemente estabelecida; exceções são possíveis, mas devem ser justificadas. |
+| **AVOID** | Identificado como inconsistência, legado, comportamento acidental ou problema conhecido, ou um padrão que não deve ser introduzido sem uma decisão explícita. Não o replique nem o introduza. |
 
 ---
 
-## 2. General Principles
+## 2. Princípios gerais
 
-1. **Modules are isolated.** A module never imports another module; relations exist only in the database schema.
-2. **HTTP stays at the edge.** Routes and controllers deal with Express; use cases receive plain data and never see `req`/`res`.
-3. **Only repositories touch the database.** Use cases depend on repository interfaces, never on Prisma.
-4. **Validate at the edge.** Every request input is validated with Zod by `validateRequest` before reaching a controller.
-5. **Explicit dependencies.** Classes receive dependencies through constructor injection (tsyringe).
-6. **Copy structure, not behavior.** Domain rules of one module are not templates for another.
-7. **Runtime and documentation stay aligned.** The OpenAPI tests fail when they drift.
-8. **Human readability comes first.** Code is written for developers to understand and maintain, not to minimize line count or maximize abstraction.
-9. **Prefer established designs.** Use simple, conventional and proven solutions before introducing novel abstractions or additional architectural patterns.
+1. **Os módulos são isolados.** Um módulo nunca importa outro módulo; as relações existem apenas no schema do banco de dados.
+2. **O HTTP fica na borda.** Rotas e controllers lidam com o Express; os use cases recebem dados simples e nunca veem `req`/`res`.
+3. **Só os repositórios tocam o banco de dados.** Os use cases dependem de interfaces de repositório, nunca do Prisma.
+4. **Valide na borda.** Toda entrada de requisição é validada com Zod pelo `validateRequest` antes de chegar a um controller.
+5. **Dependências explícitas.** As classes recebem dependências por injeção no construtor (tsyringe).
+6. **Copie a estrutura, não o comportamento.** As regras de domínio de um módulo não são modelo para outro.
+7. **Runtime e documentação continuam alinhados.** Os testes do OpenAPI falham quando eles se desviam.
+8. **A legibilidade para humanos vem primeiro.** O código é escrito para que pessoas desenvolvedoras o entendam e o mantenham, não para minimizar o número de linhas nem maximizar a abstração.
+9. **Prefira designs consagrados.** Use soluções simples, convencionais e comprovadas antes de introduzir abstrações novas ou padrões arquiteturais adicionais.
 
-### Design and Readability
+### Design e legibilidade
 
 **MUST**
-- Write code for human readers. New code must be straightforward for another developer to read, understand and maintain without reverse-engineering clever abstractions. Prefer:
-  - descriptive names that express intent;
-  - explicit and predictable control flow;
-  - small, cohesive units with clear responsibilities;
-  - obvious data transformations;
-  - visible dependencies;
-  - conventional TypeScript, Express, Prisma and OOP idioms;
-  - code whose normal execution path can be followed without unnecessary context.
-- Do not trade clarity for cleverness. Avoid:
-  - cleverness for its own sake;
-  - dense expressions that save lines but reduce clarity;
-  - hidden side effects;
-  - unnecessary indirection;
-  - deeply nested logic when it can be expressed more clearly;
-  - abstractions that require navigating several files to understand a simple operation;
-  - comments that explain what unnecessarily complicated code is doing instead of simplifying the code.
+- Escreva código para leitores humanos. O código novo deve ser direto para outra pessoa desenvolvedora ler, entender e manter sem precisar fazer engenharia reversa de abstrações espertas. Prefira:
+  - nomes descritivos que expressem a intenção;
+  - fluxo de controle explícito e previsível;
+  - unidades pequenas e coesas com responsabilidades claras;
+  - transformações de dados óbvias;
+  - dependências visíveis;
+  - idiomas convencionais de TypeScript, Express, Prisma e OOP;
+  - código cujo caminho normal de execução possa ser seguido sem contexto desnecessário.
+- Não troque clareza por esperteza. Evite:
+  - esperteza pela esperteza;
+  - expressões densas que economizam linhas mas reduzem a clareza;
+  - efeitos colaterais ocultos;
+  - indireção desnecessária;
+  - lógica profundamente aninhada quando pode ser expressa com mais clareza;
+  - abstrações que exigem navegar por vários arquivos para entender uma operação simples;
+  - comentários que explicam o que um código desnecessariamente complicado faz, em vez de simplificar o código.
 
-Code is read far more often than it is written. Optimize for the next human who has to understand it.
+O código é lido muito mais vezes do que é escrito. Otimize para a próxima pessoa que precisará entendê-lo.
 
 **SHOULD**
-- Prefer established object-oriented principles and well-known design patterns when they solve the problem clearly. Favor composition over unnecessary inheritance, single clear responsibilities, explicit dependencies, dependency inversion when it provides a concrete benefit, and simple solutions that can evolve when requirements become clearer. OOP and SOLID are tools and heuristics for understandable code, not goals to maximize mechanically.
-- Prefer explicit code over clever code. When two implementations are equally correct, prefer the one whose behavior is easier to infer by reading it. Fewer lines are not inherently better code.
+- Prefira princípios consagrados de orientação a objetos e padrões de design conhecidos quando resolverem o problema com clareza. Favoreça composição em vez de herança desnecessária, responsabilidades únicas e claras, dependências explícitas, inversão de dependência quando trouxer um benefício concreto, e soluções simples que possam evoluir quando os requisitos ficarem mais claros. OOP e SOLID são ferramentas e heurísticas para um código compreensível, não metas a maximizar mecanicamente.
+- Prefira código explícito a código esperto. Quando duas implementações são igualmente corretas, prefira aquela cujo comportamento é mais fácil de inferir lendo-a. Menos linhas não é, por si só, um código melhor.
 
 **AVOID**
-- Architectural sophistication without a concrete need. Do not introduce, without a demonstrated problem and an explicit architectural decision: DDD layers or tactical patterns, CQRS, Event Sourcing, Hexagonal Architecture, additional Clean Architecture layers, generic command/query buses, custom dependency-injection mechanisms, generic repository frameworks, speculative plugin systems, custom internal frameworks, or abstractions created only for hypothetical future requirements.
+- Sofisticação arquitetural sem uma necessidade concreta. Não introduza, sem um problema demonstrado e uma decisão arquitetural explícita: camadas ou padrões táticos de DDD, CQRS, Event Sourcing, Arquitetura Hexagonal, camadas adicionais de Clean Architecture, buses genéricos de command/query, mecanismos próprios de injeção de dependência, frameworks genéricos de repositório, sistemas de plugin especulativos, frameworks internos próprios, ou abstrações criadas apenas para requisitos futuros hipotéticos.
 
-> Prefer boring, proven and readable code over clever, novel abstractions.
+> Prefira código simples, comprovado e legível a abstrações novas e espertas.
 >
-> Architecture exists to make the system easier to understand and change, not to maximize the number of architectural patterns used.
+> A arquitetura existe para tornar o sistema mais fácil de entender e de mudar, não para maximizar o número de padrões arquiteturais usados.
 
 ---
 
-## 3. Naming Conventions
+## 3. Convenções de nomenclatura
 
 `<Module>` = PascalCase (`PaymentMethod`), `<module>` = camelCase (`paymentMethod`), `<m>` = kebab-case (`payment-method`), `<MODULE>` = UPPER_SNAKE (`PAYMENT_METHOD`).
 
-| Level | Element | Convention | Example |
+| Nível | Elemento | Convenção | Exemplo |
 |---|---|---|---|
-| MUST | Source files | kebab-case `<m>.<role>.ts`, role ∈ `routes`, `controller`, `openapi`, `schema`, `dto`, `usecase`, `repository`, `tokens` | `payment-method.routes.ts` |
-| MUST | Use case files | `<operation>-<m>.usecase.ts`, operation ∈ `create`, `update`, `list`, `get-by-id`, `delete` | `get-by-id-payment-method.usecase.ts` |
-| MUST | Repository interface | file `i<m>.repository.ts`, interface `I<Module>Repository` | `IPaymentMethodRepository` |
-| MUST | Repository token | `export const <MODULE>_REPOSITORY = '<Module>Repository' as const;` in `<m>.tokens.ts` | `PAYMENT_METHOD_REPOSITORY` |
+| MUST | Arquivos-fonte | kebab-case `<m>.<role>.ts`, role ∈ `routes`, `controller`, `openapi`, `schema`, `dto`, `usecase`, `repository`, `tokens` | `payment-method.routes.ts` |
+| MUST | Arquivos de use case | `<operation>-<m>.usecase.ts`, operation ∈ `create`, `update`, `list`, `get-by-id`, `delete` | `get-by-id-payment-method.usecase.ts` |
+| MUST | Interface do repositório | arquivo `i<m>.repository.ts`, interface `I<Module>Repository` | `IPaymentMethodRepository` |
+| MUST | Token do repositório | `export const <MODULE>_REPOSITORY = '<Module>Repository' as const;` em `<m>.tokens.ts` | `PAYMENT_METHOD_REPOSITORY` |
 | MUST | Classes | `<Module>Controller`, `<Module>Repository`, `<Operation><Module>UseCase` | `GetByIdPaymentMethodUseCase` |
-| MUST | Schemas | `create<Module>Schema`, `update<Module>Schema`, `list<Module>QuerySchema`, `<module>Schema` (response), `list<Module>ResponseSchema` | `listPaymentMethodQuerySchema` |
-| MUST | DTO types | `Create<Module>Dto`, `Update<Module>Dto` | `CreatePaymentMethodDto` |
-| MUST | Controller methods | `create`, `list`, `getById`, `update`, `delete` | `controllerAdapter(ExampleController, 'getById')` |
-| MUST | Tables and columns | snake_case: tables plural via `@@map`, multi-word columns via `@map` | `@@map("payment_methods")`, `@map("created_at")` |
-| SHOULD | Module directory | `src/modules/<m>/`; group related modules in a folder (`src/modules/<group>/<m>/`) only when there are several | `src/modules/example/` |
-| SHOULD | Router variables | `const router = Router()` + `export default router`; imported in `routes.ts` as `<module>Route` | `exampleRoute` |
-| SHOULD | Injected fields | `private readonly <operation><Module>UseCase`, `private readonly <module>Repository` | `private readonly exampleRepository` |
-| SHOULD | Prisma models and enums | PascalCase singular models; PascalCase enums with UPPER_CASE values | `enum Status { ACTIVE INACTIVE }` |
-| SHOULD | OpenAPI names | components `<Module>`, `List<Module>Response`, `Create<Module>Input`, `Update<Module>Input`; operationIds `list<Module>`, `create<Module>`, `get<Module>ById`, `update<Module>`, `delete<Module>`; tag = plural title | `getExampleById`, tag `Examples` |
-| SHOULD | Test files and names | `__tests__/<m>.routes.spec.ts`, `__tests__/usecases/<operation>-<m>.usecase.spec.ts`; `describe('<ClassUnderTest>')`; `it('should …')`; SUT `sut`, repository mock `repo` | `describe('CreateExampleUseCase')` |
-| SHOULD | Migrations | Prisma timestamp + snake_case description of the change | `create_table_examples`, `add_column_status_to_table_examples` |
+| MUST | Schemas | `create<Module>Schema`, `update<Module>Schema`, `list<Module>QuerySchema`, `<module>Schema` (resposta), `list<Module>ResponseSchema` | `listPaymentMethodQuerySchema` |
+| MUST | Tipos de DTO | `Create<Module>Dto`, `Update<Module>Dto` | `CreatePaymentMethodDto` |
+| MUST | Métodos do controller | `create`, `list`, `getById`, `update`, `delete` | `controllerAdapter(ExampleController, 'getById')` |
+| MUST | Tabelas e colunas | snake_case: tabelas no plural via `@@map`, colunas com mais de uma palavra via `@map` | `@@map("payment_methods")`, `@map("created_at")` |
+| SHOULD | Diretório do módulo | `src/modules/<m>/`; agrupe módulos relacionados em uma pasta (`src/modules/<group>/<m>/`) só quando houver vários | `src/modules/example/` |
+| SHOULD | Variáveis de router | `const router = Router()` + `export default router`; importado em `routes.ts` como `<module>Route` | `exampleRoute` |
+| SHOULD | Campos injetados | `private readonly <operation><Module>UseCase`, `private readonly <module>Repository` | `private readonly exampleRepository` |
+| SHOULD | Models e enums do Prisma | models em PascalCase no singular; enums em PascalCase com valores em UPPER_CASE | `enum Status { ACTIVE INACTIVE }` |
+| SHOULD | Nomes no OpenAPI | components `<Module>`, `List<Module>Response`, `Create<Module>Input`, `Update<Module>Input`; operationIds `list<Module>`, `create<Module>`, `get<Module>ById`, `update<Module>`, `delete<Module>`; tag = título no plural | `getExampleById`, tag `Examples` |
+| SHOULD | Arquivos e nomes de teste | `__tests__/<m>.routes.spec.ts`, `__tests__/usecases/<operation>-<m>.usecase.spec.ts`; `describe('<ClassUnderTest>')`; `it('should …')`; SUT `sut`, mock de repositório `repo` | `describe('CreateExampleUseCase')` |
+| SHOULD | Migrations | timestamp do Prisma + descrição da mudança em snake_case | `create_table_examples`, `add_column_status_to_table_examples` |
 
 ---
 
-## 4. File and Module Structure
+## 4. Estrutura de arquivos e módulos
 
-Canonical module (details: [DEVELOPMENT.md §4](DEVELOPMENT.md#4-how-to-add-a-new-module)):
+Módulo canônico (detalhes: [DEVELOPMENT.md §4](DEVELOPMENT.md#4-como-adicionar-um-novo-módulo)):
 
 ```
 src/modules/<m>/
@@ -108,303 +108,304 @@ src/modules/<m>/
 ```
 
 **MUST**
-- Put each resource in its own module folder with the files above.
-- Provide `index.ts` barrels in `dtos/`, `schemas/` and `usecases/`; `repositories/` has no barrel.
-- Never import another module: no `@modules/...` and no relative path leaving the module folder. A cross-module dependency requires an explicit architectural decision (none exists today).
+- Coloque cada recurso em sua própria pasta de módulo com os arquivos acima.
+- Forneça barrels `index.ts` em `dtos/`, `schemas/` e `usecases/`; `repositories/` não tem barrel.
+- Nunca importe outro módulo: nada de `@modules/...` nem de caminho relativo que saia da pasta do módulo. Uma dependência entre módulos exige uma decisão arquitetural explícita (hoje não existe nenhuma).
 
 ---
 
-## 5. Routes
+## 5. Rotas
 
 **MUST**
-- One Express `Router()` per module, exported as default.
-- Compose every endpoint as `validateRequest({ params?, query?, body? })` followed by `controllerAdapter(<Module>Controller, '<method>')`, in that order, with nothing in between.
-- Validate `:id` with the shared `idParamsSchema` (`@shared/schemas/id.schema`).
-- Mount the router in `src/routes.ts` under `/v1/api/...`.
-- Mount a more specific path before a path that is its prefix. If `/orders/items` is mounted after `/orders`, the `/:id` route of `/orders` captures `items`.
-- Document every route in OpenAPI ([Section 13](#13-openapi)); `openapi-document.spec.ts` fails otherwise.
+- Um `Router()` do Express por módulo, exportado como default.
+- Componha todo endpoint como `validateRequest({ params?, query?, body? })` seguido de `controllerAdapter(<Module>Controller, '<method>')`, nessa ordem, sem nada entre eles.
+- Valide o `:id` com o `idParamsSchema` compartilhado (`@shared/schemas/id.schema`).
+- Monte o router em `src/routes.ts` sob `/v1/api/...`.
+- Monte um path mais específico antes de um path que é seu prefixo. Se `/orders/items` for montado depois de `/orders`, a rota `/:id` de `/orders` captura `items`.
+- Documente toda rota no OpenAPI ([Seção 13](#13-openapi)); o `openapi-document.spec.ts` falha caso contrário.
 
 **SHOULD**
-- Use plural kebab-case paths; nest sub-resources (`/orders/items`).
-- For CRUD resources, expose `GET /`, `POST /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`. Partial updates use `PATCH`; there is no `PUT`.
-- Import `validateRequest` from `@shared/http/middlewares/validate.middleware` and `controllerAdapter` from `@shared/http/controller.adapter`.
+- Use paths em kebab-case no plural; aninhe sub-recursos (`/orders/items`).
+- Para recursos CRUD, exponha `GET /`, `POST /`, `GET /:id`, `PATCH /:id`, `DELETE /:id`. Atualizações parciais usam `PATCH`; não há `PUT`.
+- Importe o `validateRequest` de `@shared/http/middlewares/validate.middleware` e o `controllerAdapter` de `@shared/http/controller.adapter`.
 
 **AVOID**
-- Business logic, response shaping or `try/catch` in route files.
-- Extra per-route middleware without a decision.
+- Lógica de negócio, formatação de resposta ou `try/catch` em arquivos de rota.
+- Middleware extra por rota sem uma decisão.
 
 ---
 
 ## 6. Controllers
 
 **MUST**
-- `@injectable()` class whose constructor injects only the module's use case classes, each with `@inject(<UseCaseClass>)`.
-- Read input from `req.params`, `req.query` and `req.body`, which `validateRequest` has already replaced with parsed values.
-- Set the status in the controller: `create` → `res.status(201).json(...)`; `list`, `getById`, `update` → `res.status(200).json(...)`; `delete` → `res.status(204).send()`. The OpenAPI tests check these codes.
-- Return the use case result as is (Prisma record or `{ items, total }`); there are no response mappers.
-- Let errors propagate: `controllerAdapter` forwards them to `errorHandler`.
+- Classe `@injectable()` cujo construtor injeta apenas as classes de use case do módulo, cada uma com `@inject(<UseCaseClass>)`.
+- Leia a entrada de `req.params`, `req.query` e `req.body`, que o `validateRequest` já substituiu pelos valores parseados.
+- Defina o status no controller: `create` → `res.status(201).json(...)`; `list`, `getById`, `update` → `res.status(200).json(...)`; `delete` → `res.status(204).send()`. Os testes do OpenAPI conferem esses códigos.
+- Retorne o resultado do use case como está (registro do Prisma ou `{ items, total }`); não há mappers de resposta.
+- Deixe os erros se propagarem: o `controllerAdapter` os encaminha ao `errorHandler`.
 
 **AVOID**
-- Business rules, normalization, uniqueness checks or database access in a controller.
-- Injecting repositories, Prisma or services into a controller.
-- Catching errors or building error responses.
-- Logging with `console` directly (see [Section 15](#15-imports-and-formatting) for `logger`).
+- Regras de negócio, normalização, verificações de unicidade ou acesso ao banco em um controller.
+- Injetar repositórios, o Prisma ou services em um controller.
+- Capturar erros ou montar respostas de erro.
+- Registrar logs diretamente com `console` (veja a [Seção 15](#15-imports-e-formatação) para o `logger`).
 
 ---
 
-## 7. Schemas and Validation
+## 7. Schemas e validação
 
 **MUST**
-- Validate every input with a Zod schema passed to `validateRequest`.
-- Create schemas end with `.strict()` (unknown keys → 400).
-- Update schemas: every field `.optional()`, `.strict()`, and `.refine((data) => Object.keys(data).length > 0, { message: 'At least one field must be provided' })`.
-- List-query schemas: `limit: z.coerce.number().int().min(1).max(100).optional()`, `offset: z.coerce.number().int().min(0).optional()`, `orderBy: z.enum([...sortable fields]).optional()`, `orderDirection: z.enum(['asc', 'desc']).optional()`, `.strict()`.
-- Give each coerced number of a list query `.openapi({ type: 'integer', minimum, maximum })` with the limits of the schema. zod-to-openapi documents a schema that accepts `null` as nullable, and `z.coerce.number()` turns `null` into `0`, so without it `limit` and `offset` are documented as `number | null`. The `type` replaces the generated schema, so the limits must be repeated.
-- Keep response schemas separate from input schemas ([Section 13](#13-openapi)).
+- Valide toda entrada com um schema Zod passado ao `validateRequest`.
+- Os schemas de criação terminam com `.strict()` (chaves desconhecidas → 400).
+- Schemas de atualização: todo campo `.optional()`, `.strict()` e `.refine((data) => Object.keys(data).length > 0, { message: 'At least one field must be provided' })`.
+- Schemas de query de listagem: `limit: z.coerce.number().int().min(1).max(100).optional()`, `offset: z.coerce.number().int().min(0).optional()`, `orderBy: z.enum([...sortable fields]).optional()`, `orderDirection: z.enum(['asc', 'desc']).optional()`, `.strict()`.
+- Dê a cada número com coerção de uma query de listagem `.openapi({ type: 'integer', minimum, maximum })` com os limites do schema. O zod-to-openapi documenta como nullable um schema que aceita `null`, e o `z.coerce.number()` transforma `null` em `0`, então sem isso `limit` e `offset` ficam documentados como `number | null`. O `type` substitui o schema gerado, então os limites precisam ser repetidos.
+- Mantenha os schemas de resposta separados dos schemas de entrada ([Seção 13](#13-openapi)).
 
 **SHOULD**
-- Use Prisma enums for enum fields: `z.enum(Status)`.
-- Mirror column limits with explicit messages: `.max(100, 'Name must have at most 100 characters')` for `VarChar(100)`.
-- Coerce only query parameters; body fields use `z.number()` / `z.boolean()`.
-- Validate date-only inputs with `z.iso.date({ error: '<Field> must be a valid ISO date' })`.
+- Use enums do Prisma para campos enum: `z.enum(Status)`.
+- Espelhe os limites das colunas com mensagens explícitas: `.max(100, 'Name must have at most 100 characters')` para `VarChar(100)`.
+- Faça coerção apenas em parâmetros de query; campos do body usam `z.number()` / `z.boolean()`.
+- Valide entradas só de data com `z.iso.date({ error: '<Field> must be a valid ISO date' })`.
 
 **AVOID**
-- Update schemas without `.strict()`: unknown keys would be silently stripped instead of rejected.
-- Deriving response schemas from input schemas with `.extend(...)`.
+- Schemas de atualização sem `.strict()`: chaves desconhecidas seriam descartadas em silêncio em vez de rejeitadas.
+- Derivar schemas de resposta de schemas de entrada com `.extend(...)`.
 
-Foreign-key ids in bodies are `z.string()`: their existence is enforced by the database, not checked before the write ([Section 12](#12-error-handling)).
+Os ids de chave estrangeira nos bodies são `z.string()`: a existência deles é garantida pelo banco de dados, não verificada antes da escrita ([Seção 12](#12-tratamento-de-erros)).
 
 ---
 
 ## 8. DTOs
 
 **MUST**
-- Create/update DTOs are type aliases of the schema output, in `dtos/<operation>-<m>.dto.ts` and re-exported from `dtos/index.ts`: `export type CreateExampleDto = z.infer<typeof createExampleSchema>;`
-- Do not hand-write an interface that duplicates a schema.
+- Os DTOs de criação/atualização são type aliases da saída do schema, em `dtos/<operation>-<m>.dto.ts` e reexportados de `dtos/index.ts`: `export type CreateExampleDto = z.infer<typeof createExampleSchema>;`
+- Não escreva à mão uma interface que duplique um schema.
 
 **SHOULD**
-- Use the shared DTOs for lists: `ListParamsDto` (input) and `PaginatedResponseDto<T>` (output) from `src/shared/dtos/`.
-- Use case inputs: `create` → `Create<Module>Dto`; `update` → `(id: string, Update<Module>Dto)`; `list` → `ListParamsDto`; `getById`/`delete` → `id: string`.
+- Use os DTOs compartilhados para listagens: `ListParamsDto` (entrada) e `PaginatedResponseDto<T>` (saída) de `src/shared/dtos/`.
+- Entradas dos use cases: `create` → `Create<Module>Dto`; `update` → `(id: string, Update<Module>Dto)`; `list` → `ListParamsDto`; `getById`/`delete` → `id: string`.
 
-DTOs are coupled to the HTTP schemas by design ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-dependency-direction)).
+Os DTOs são acoplados aos schemas HTTP por design ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-direção-das-dependências)).
 
 ---
 
-## 9. Use Cases
+## 9. Use cases
 
 **MUST**
-- One class per operation in `usecases/<operation>-<m>.usecase.ts`, exported from `usecases/index.ts`.
-- `@injectable()`, a single public method `execute(...)`.
-- Exactly one constructor dependency: the module repository, `@inject(<MODULE>_REPOSITORY) private readonly <module>Repository: I<Module>Repository`.
-- `getById`: throw `NotFoundError` when the repository returns `null`, and declare the return type without `| null`.
-- For each database unique constraint: pre-check in `create` and `update` and throw `ConflictError`; in `update`, ignore the record being updated (`existing.id !== id`).
-- Throw `AppError` subclasses for expected failures ([Section 12](#12-error-handling)).
+- Uma classe por operação em `usecases/<operation>-<m>.usecase.ts`, exportada de `usecases/index.ts`.
+- `@injectable()`, um único método público `execute(...)`.
+- Exatamente uma dependência no construtor: o repositório do módulo, `@inject(<MODULE>_REPOSITORY) private readonly <module>Repository: I<Module>Repository`.
+- `getById`: lance `NotFoundError` quando o repositório retornar `null`, e declare o tipo de retorno sem `| null`.
+- Para cada constraint unique do banco de dados: pré-verificação em `create` e `update` e lance `ConflictError`; em `update`, ignore o registro que está sendo atualizado (`existing.id !== id`).
+- Lance subclasses de `AppError` para falhas esperadas ([Seção 12](#12-tratamento-de-erros)).
 
 **AVOID**
-- Importing the Prisma client or calling `prisma`.
-- Importing Express types or receiving `req`/`res`.
-- Calling controllers, other use cases, or another module's repository.
-- Copying a domain rule from another module because the modules look similar.
+- Importar o client do Prisma ou chamar `prisma`.
+- Importar tipos do Express ou receber `req`/`res`.
+- Chamar controllers, outros use cases ou o repositório de outro módulo.
+- Copiar uma regra de domínio de outro módulo porque os módulos se parecem.
 
 **SHOULD**
-- Normalize unique business values (`trim()`, and `toUpperCase()` when case must not matter) before the check, and persist the normalized value: check and store the same value.
-- Single-column unique keys: use a dedicated finder (`findByName`). Composite keys: `findMany({ ...completeKey }, { limit: 1 })` with **every** key field defined; Prisma drops `undefined` filters, so an incomplete key silently widens the check.
-- `update`: build `const data = { ...input }` and overwrite the normalized fields.
+- Normalize os valores de negócio únicos (`trim()` e, quando a caixa não deve importar, `toUpperCase()`) antes da verificação, e persista o valor normalizado: verifique e grave o mesmo valor.
+- Chaves unique de uma coluna: use um finder dedicado (`findByName`). Chaves compostas: `findMany({ ...completeKey }, { limit: 1 })` com **todos** os campos da chave definidos; o Prisma descarta filtros `undefined`, então uma chave incompleta amplia a verificação em silêncio.
+- `update`: monte `const data = { ...input }` e sobrescreva os campos normalizados.
 - `list`: `return this.<module>Repository.findMany({}, params);`.
-- `update`/`delete`: rely on `prismaCall` for the 404 of a missing record (Prisma `P2025`); do not add an existence pre-check only to produce it.
+- `update`/`delete`: conte com o `prismaCall` para o 404 de um registro ausente (Prisma `P2025`); não adicione uma pré-verificação de existência só para produzi-lo.
 
 ---
 
-## 10. Repositories
+## 10. Repositórios
 
 **MUST**
-- Interface in `repositories/i<m>.repository.ts`; implementation `@injectable() export class <Module>Repository implements I<Module>Repository` in `repositories/<m>.repository.ts`; token in `repositories/<m>.tokens.ts`.
-- Only repository implementations import `prisma` from `@services/database/prisma/prisma.client`.
-- Wrap every write (`create`, `update`, `delete`) in `prismaCall`. It translates `P2002` and `P2003` → `ConflictError` and `P2025` → `NotFoundError`.
-- Register the token in `src/shared/container/index.ts` ([Section 11](#11-dependency-injection)).
-- Give `findMany` a total order: without `orderBy`, order by `createdAt` (by `id` in a model without timestamps), and after any other field add `id` as a tie-breaker. Without a total order PostgreSQL returns the rows in any order, so `offset` pages can repeat or skip records.
+- Interface em `repositories/i<m>.repository.ts`; implementação `@injectable() export class <Module>Repository implements I<Module>Repository` em `repositories/<m>.repository.ts`; token em `repositories/<m>.tokens.ts`.
+- Só as implementações de repositório importam o `prisma` de `@services/database/prisma/prisma.client`.
+- Envolva toda escrita (`create`, `update`, `delete`) em `prismaCall`. Ele traduz `P2002` e `P2003` → `ConflictError` e `P2025` → `NotFoundError`.
+- Registre o token em `src/shared/container/index.ts` ([Seção 11](#11-injeção-de-dependência)).
+- Dê ao `findMany` uma ordenação total: sem `orderBy`, ordene por `createdAt` (por `id` em um model sem timestamps) e, depois de qualquer outro campo, adicione `id` como critério de desempate. Sem uma ordenação total o PostgreSQL devolve as linhas em qualquer ordem, então as páginas de `offset` podem repetir ou pular registros.
 
 **SHOULD**
-- Implement the standard contract: `create`, `findById`, `findMany(filters?, params?)`, `update`, `delete`, plus one finder per single-column unique key (`findByName`).
-- Paginate `findMany` as the example does: `limit = Math.min(params.limit ?? 20, 100)`, `offset = params.offset ?? 0`, `Promise.all([findMany, count])`, return `{ items, total }`.
-- Destructure the filterable fields explicitly from `filters: Partial<Entity>`.
-- Return Prisma model types; `null` from finders; `void` from `delete`.
-- Leave reads unwrapped (`prismaCall` only matters for writes).
+- Implemente o contrato padrão: `create`, `findById`, `findMany(filters?, params?)`, `update`, `delete`, mais um finder por chave unique de uma coluna (`findByName`).
+- Pagine o `findMany` como o exemplo faz: `limit = Math.min(params.limit ?? 20, 100)`, `offset = params.offset ?? 0`, `Promise.all([findMany, count])`, retorne `{ items, total }`.
+- Desestruture explicitamente os campos filtráveis de `filters: Partial<Entity>`.
+- Retorne os tipos de model do Prisma; `null` dos finders; `void` do `delete`.
+- Deixe as leituras sem envolver (o `prismaCall` só importa para escritas).
+- Um método de repositório que pode participar de uma transação recebe `tx?: Transaction` por último e usa `asClient(tx)` de `@shared/database/transaction` no lugar do `prisma`. Usar o `prisma` global dentro da transação pega outra conexão do pool e, com `DB_POOL_MAX` pequeno, pode travar.
 
 **AVOID**
-- An `exists(id)` method. It adds code no use case needs, and it must not be used to produce 404s (`prismaCall` does).
+- Um método `exists(id)`. Ele adiciona código de que nenhum use case precisa, e não deve ser usado para produzir 404 (o `prismaCall` faz isso).
 
 ---
 
-## 11. Dependency Injection
+## 11. Injeção de dependência
 
 **MUST**
-- Use constructor injection with `@inject(...)` on every parameter: use case classes in controllers, repository tokens in use cases.
-- Mark controllers, use cases and repositories `@injectable()`.
-- Register repositories in `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository);`.
-- Do not register controllers or use cases; tsyringe resolves them by class (transient) through `controllerAdapter`.
+- Use injeção por construtor com `@inject(...)` em todo parâmetro: classes de use case nos controllers, tokens de repositório nos use cases.
+- Marque controllers, use cases e repositórios como `@injectable()`.
+- Registre os repositórios em `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository);`.
+- Não registre controllers nem use cases; o tsyringe os resolve pela classe (transientes) por meio do `controllerAdapter`.
 
 **AVOID**
-- Relying on request-scoped instances. The per-request child container has no scoped registrations ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-dependency-injection)).
-- Instantiating dependencies with `new` inside handlers or middlewares: it bypasses DI.
-- Resolving from the container in application code (service locator); only `controllerAdapter` does it.
+- Depender de instâncias com escopo de requisição. O container filho por requisição não tem registros com escopo ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-injeção-de-dependência)).
+- Instanciar dependências com `new` dentro de handlers ou middlewares: isso contorna a DI.
+- Resolver a partir do container no código da aplicação (service locator); só o `controllerAdapter` faz isso.
 
 ---
 
-## 12. Error Handling
+## 12. Tratamento de erros
 
 **MUST**
-- Throw `AppError` subclasses from `@shared/errors/app-error` for expected failures:
-  - `BadRequestError` (400) for business-rule violations;
-  - `NotFoundError` (404) when a requested record does not exist;
-  - `ConflictError` (409) for unique-value conflicts and, via `prismaCall`, foreign-key violations;
-  - `Unauthorized` (401) and `Forbidden` (403) are thrown by the authentication layer, not by use cases.
-- Let errors propagate. Only `validateRequest` (Zod errors) and `errorHandler` (everything else) write error bodies.
-- Leave request-shape validation to Zod; use cases validate business rules only.
-- Leave referenced-id existence to the database. `prismaCall` translates the foreign-key violation (`P2003`) to `409 { message: 'Operation conflicts with related records', code: 'CONFLICT' }` for every operation; use cases do not load another module's records to check references.
-- When adding an `AppError` subclass or a new `code`, update `appErrorResponseSchema` (`src/shared/schemas/error-response.schema.ts`), the responses in `src/docs/openapi/responses.ts` when a new status appears, and the list in `openapi-errors.spec.ts`.
+- Lance subclasses de `AppError` de `@shared/errors/app-error` para falhas esperadas:
+  - `BadRequestError` (400) para violações de regra de negócio;
+  - `NotFoundError` (404) quando um registro pedido não existe;
+  - `ConflictError` (409) para conflitos de valor único e, via `prismaCall`, violações de chave estrangeira;
+  - `Unauthorized` (401) e `Forbidden` (403) são lançados pela camada de autenticação, não pelos use cases.
+- Deixe os erros se propagarem. Só o `validateRequest` (erros do Zod) e o `errorHandler` (todo o resto) escrevem corpos de erro.
+- Deixe a validação do formato da requisição para o Zod; os use cases validam apenas regras de negócio.
+- Deixe a existência dos ids referenciados para o banco de dados. O `prismaCall` traduz a violação de chave estrangeira (`P2003`) para `409 { message: 'Operation conflicts with related records', code: 'CONFLICT' }` em toda operação; os use cases não carregam registros de outro módulo para verificar referências.
+- Ao adicionar uma subclasse de `AppError` ou um novo `code`, atualize o `appErrorResponseSchema` (`src/shared/schemas/error-response.schema.ts`), as respostas em `src/docs/openapi/responses.ts` quando surgir um novo status, e a lista em `openapi-errors.spec.ts`.
 
 **SHOULD**
-- Give `ConflictError` a message naming the conflicting value, e.g. `'Example name already exists!'`.
+- Dê ao `ConflictError` uma mensagem que nomeie o valor em conflito, por exemplo `'Example name already exists!'`.
 
 **AVOID**
-- `try/catch` in use cases or controllers to translate Prisma errors ad hoc.
+- `try/catch` em use cases ou controllers para traduzir erros do Prisma de forma ad hoc.
 
-**Body parser errors.** `errorHandler` translates malformed JSON to 400 `BAD_REQUEST` and a body above the limit to 413 `PAYLOAD_TOO_LARGE`. Do not handle them per module.
+**Erros do body parser.** O `errorHandler` traduz JSON malformado para 400 `BAD_REQUEST` e um body acima do limite para 413 `PAYLOAD_TOO_LARGE`. Não os trate por módulo.
 
 ---
 
 ## 13. OpenAPI
 
-Details and flow: [ARCHITECTURE.md §11](ARCHITECTURE.md#11-openapi-and-testing), [DEVELOPMENT.md §8](DEVELOPMENT.md#8-openapi--swagger).
+Detalhes e fluxo: [ARCHITECTURE.md §11](ARCHITECTURE.md#11-openapi-e-testes), [DEVELOPMENT.md §8](DEVELOPMENT.md#8-openapi--swagger).
 
 **MUST**
-- Update `<m>.openapi.ts` whenever a route, request schema, response shape or status code changes. Import new module files in `src/docs/openapi/modules.ts` and add the tag to `src/docs/openapi/tags.ts`.
-- Register input schemas and use the returned value: `const createExampleInput = openApiRegistry.register('CreateExampleInput', createExampleSchema);`. The update input adds `.openapi({ minProperties: 1 })`.
-- Write response schemas explicitly in `<m>.schema.ts`, following the Prisma model as serialized to JSON: `decimalString` for `Decimal`, `dateTimeString` for `DateTime`, `.nullable()` for optional columns, named with `.openapi('<Module>')`. The list response is `paginatedResponseSchema(<module>Schema).openapi('List<Module>Response')`.
-- Document errors only with `responseRef(...)` and `...globalErrorResponses` from `src/docs/openapi/responses.ts`.
-- Document only the status codes the runtime produces: the success code per method, `400` on every operation, `404` on operations with `{id}`, `409` on create/update of models with a unique constraint or foreign keys and on delete of models referenced by others, plus the global `401`/`403`/`413`/`500`. `openapi-document.spec.ts` enforces them.
-- Keep security global in `document.ts`; do not add per-operation alternatives.
-- Write entity examples in the JSON form the API returns: decimals as strings, dates as ISO date-time.
-- Add new modules to the `modules` table in `src/docs/openapi/__tests__/openapi-contract.spec.ts`.
-- Run `npm run test:run -- src/docs` after any contract change.
+- Atualize o `<m>.openapi.ts` sempre que uma rota, schema de requisição, formato de resposta ou status code mudar. Importe os novos arquivos de módulo em `src/docs/openapi/modules.ts` e adicione a tag em `src/docs/openapi/tags.ts`.
+- Registre os schemas de entrada e use o valor retornado: `const createExampleInput = openApiRegistry.register('CreateExampleInput', createExampleSchema);`. A entrada de atualização adiciona `.openapi({ minProperties: 1 })`.
+- Escreva os schemas de resposta explicitamente em `<m>.schema.ts`, seguindo o model do Prisma serializado para JSON: `decimalString` para `Decimal`, `dateTimeString` para `DateTime`, `.nullable()` para colunas opcionais, nomeados com `.openapi('<Module>')`. A resposta de listagem é `paginatedResponseSchema(<module>Schema).openapi('List<Module>Response')`.
+- Documente erros apenas com `responseRef(...)` e `...globalErrorResponses` de `src/docs/openapi/responses.ts`.
+- Documente apenas os status codes que o runtime produz: o código de sucesso por método, `400` em toda operação, `404` nas operações com `{id}`, `409` em create/update de models com constraint unique ou chaves estrangeiras e em delete de models referenciados por outros, mais os globais `401`/`403`/`413`/`500`. O `openapi-document.spec.ts` os faz valer.
+- Mantenha a segurança global em `document.ts`; não adicione alternativas por operação.
+- Escreva os exemplos de entidade na forma JSON que a API devolve: decimais como strings, datas como date-time ISO.
+- Adicione novos módulos à tabela `modules` em `src/docs/openapi/__tests__/openapi-contract.spec.ts`.
+- Rode `npm run test:run -- src/docs` depois de qualquer mudança de contrato.
 
 **SHOULD**
-- Define one entity example and one input example per module and reuse them in all operations.
-- Use summaries `List`, `Create`, `Get by id`, `Update`, `Delete by id`.
+- Defina um exemplo de entidade e um exemplo de entrada por módulo e reutilize-os em todas as operações.
+- Use os resumos `List`, `Create`, `Get by id`, `Update`, `Delete by id`.
 
 **AVOID**
-- Generic error schemas, inline error response blocks, response schemas built with `.extend()` from input schemas, and registering a schema without using the returned value.
+- Schemas de erro genéricos, blocos de resposta de erro inline, schemas de resposta construídos com `.extend()` a partir de schemas de entrada, e registrar um schema sem usar o valor retornado.
 
 ---
 
-## 14. Tests
+## 14. Testes
 
 **MUST**
-- Use Vitest; spec files are `*.spec.ts` inside `__tests__/` next to the code under test.
-- Test use cases in isolation: instantiate with `new`, pass a hand-written repository mock; no DI container, Prisma or database.
-- In route specs, mock `controllerAdapter` (`vi.mock('@shared/http/controller.adapter', ...)`) and test validation and routing only.
-- Keep `npm run test:run` green, including the OpenAPI specs.
-- Give every repository an integration spec, and every module an integration spec of its API flow: `<m>.repository.integration.spec.ts` and `<m>.api.integration.spec.ts` in the module's `__tests__/`, run with `npm run test:integration` against PostgreSQL. Use the integration spec for what a mock cannot show: constraints and column limits, ordering and pagination, concurrent writes, the Prisma errors that `prismaCall` translates and what is logged for them.
-- Start each integration test from an empty database (`resetDatabase()` in `beforeEach`) and close the connection in `afterAll` (`closeDatabase()`). Never point them at a database whose name does not end with `_test`: the run refuses it.
+- Use o Vitest; os arquivos de spec são `*.spec.ts` dentro de `__tests__/`, ao lado do código testado.
+- Teste os use cases isoladamente: instancie com `new`, passe um mock de repositório escrito à mão; sem container de DI, Prisma ou banco de dados.
+- Nas specs de rota, mocke o `controllerAdapter` (`vi.mock('@shared/http/controller.adapter', ...)`) e teste apenas validação e roteamento.
+- Mantenha o `npm run test:run` verde, incluindo as specs do OpenAPI.
+- Dê a todo repositório uma spec de integração, e a todo módulo uma spec de integração do seu fluxo de API: `<m>.repository.integration.spec.ts` e `<m>.api.integration.spec.ts` em `__tests__/` do módulo, executadas com `npm run test:integration` contra o PostgreSQL. Use a spec de integração para o que um mock não consegue mostrar: constraints e limites de coluna, ordenação e paginação, escritas concorrentes, os erros do Prisma que o `prismaCall` traduz e o que é registrado em log para eles.
+- Comece cada teste de integração com um banco vazio (`resetDatabase()` em `beforeEach`) e feche a conexão em `afterAll` (`closeDatabase()`). Nunca os aponte para um banco cujo nome não termine em `_test`: a execução o recusa.
 
 **SHOULD**
-- Name the use case spec after the class, `describe('CreateExampleUseCase')`, and every case `it('should …')`.
-- Build mocks and the SUT in `beforeEach`: `repo = { findByName: vi.fn(), create: vi.fn() } as unknown as IExampleRepository; sut = new CreateExampleUseCase(repo);`, and set results with `mockResolvedValue`.
-- Write one spec per use case and cover all five use cases of a module.
-- Mount the router under the same path as `routes.ts` in route specs.
-- Make each case able to fail: a request rejected for one rule is valid for every other rule (send an unknown field next to a valid body), and values that a bug could swap differ (each foreign key has its own value).
-- When a call gains an optional argument, pass it in `toHaveBeenCalledWith` too (`undefined`). Vitest compares the number of arguments, so `fn(a, b, undefined)` does not match `toHaveBeenCalledWith(a, b)`.
-- When dropping a field from a fixture by destructuring, add `// eslint-disable-next-line @typescript-eslint/no-unused-vars` so lint stays warning-free.
+- Dê à spec de use case o nome da classe, `describe('CreateExampleUseCase')`, e a todo caso `it('should …')`.
+- Construa os mocks e o SUT em `beforeEach`: `repo = { findByName: vi.fn(), create: vi.fn() } as unknown as IExampleRepository; sut = new CreateExampleUseCase(repo);`, e defina os resultados com `mockResolvedValue`.
+- Escreva uma spec por use case e cubra os cinco use cases de um módulo.
+- Monte o router sob o mesmo path de `routes.ts` nas specs de rota.
+- Faça cada caso poder falhar: uma requisição rejeitada por uma regra é válida para todas as outras regras (envie um campo desconhecido junto de um body válido), e os valores que um bug poderia trocar são diferentes (cada chave estrangeira tem o seu próprio valor).
+- Quando uma chamada ganhar um argumento opcional, passe-o também no `toHaveBeenCalledWith` (`undefined`). O Vitest compara o número de argumentos, então `fn(a, b, undefined)` não casa com `toHaveBeenCalledWith(a, b)`.
+- Ao descartar um campo de uma fixture por desestruturação, adicione `// eslint-disable-next-line @typescript-eslint/no-unused-vars` para que o lint continue sem warnings.
 
 **AVOID**
-- `import 'reflect-metadata'` in specs; `src/test/setup.ts` already loads it.
-- Asserting known-wrong behavior as expected.
-- Reading the developer's real `.env` in tests: `src/test/setup.ts` sets test values first, and `dotenv` does not override them.
-- A conditional assertion (`if (x) expect(...)`): a test that passes without checking anything. Make the situation deterministic instead.
-- Testing database behavior only with mocks: a mock repeats what you believe the database does.
+- `import 'reflect-metadata'` nas specs; o `src/test/setup.ts` já o carrega.
+- Afirmar comportamento sabidamente errado como esperado.
+- Ler o `.env` real da pessoa desenvolvedora nos testes: o `src/test/setup.ts` define os valores de teste primeiro, e o `dotenv` não os sobrescreve.
+- Uma asserção condicional (`if (x) expect(...)`): um teste que passa sem verificar nada. Torne a situação determinística.
+- Testar o comportamento do banco de dados apenas com mocks: um mock repete o que você acredita que o banco faz.
 
 ---
 
-## 15. Imports and Formatting
+## 15. Imports e formatação
 
 **MUST**
-- No imports between modules ([Section 4](#4-file-and-module-structure)).
-- Import the Zod OpenAPI extension first in entry points: `app.ts` starts with `import './config/zod-openapi';`, and `local.ts` imports `app` before any docs module.
-- `npm run lint` with 0 errors and `npm run check:ts` passing; CI runs both on pull requests and before deploying. No new lint warnings.
+- Sem imports entre módulos ([Seção 4](#4-estrutura-de-arquivos-e-módulos)).
+- Importe primeiro a extensão OpenAPI do Zod nos pontos de entrada: o `app.ts` começa com `import './config/zod-openapi';`, e o `local.ts` importa o `app` antes de qualquer módulo de docs.
+- `npm run lint` com 0 erros e `npm run check:ts` passando; o CI roda os dois em pull requests e antes do deploy. Nenhum novo warning de lint.
 
 **SHOULD**
-- Inside a module, use relative imports (`./`, `../`). Outside the module, use the tsconfig aliases `@shared`, `@services`, `@docs`, `@config` (also defined in Vitest) and `@modules` (only outside `src/modules`).
-- Import through barrels: `from './usecases'`, `from './schemas'`, `from '../dtos'` (not `./usecases/index`).
-- Import Prisma model types and enums from `@prisma/client`.
-- Run `npm run lint:fix` to apply alignment and other fixable rules.
-- Log through `logger` from `@shared/logging/logger`: `logger.info('event_name', { field: value })`. It writes one JSON line and adds the request id from the request context. Name the event in `snake_case`, put the data in fields, and never log a header, a body, a token, a key or a connection string. Where there is no request context (a `finish` listener, code that runs before the context starts), pass `requestId` in the fields.
+- Dentro de um módulo, use imports relativos (`./`, `../`). Fora do módulo, use os aliases do tsconfig `@shared`, `@services`, `@docs`, `@config` (também definidos no Vitest) e `@modules` (apenas fora de `src/modules`).
+- Importe por meio de barrels: `from './usecases'`, `from './schemas'`, `from '../dtos'` (não `./usecases/index`).
+- Importe os tipos de model e os enums do Prisma de `@prisma/client`.
+- Rode `npm run lint:fix` para aplicar o alinhamento e outras regras corrigíveis.
+- Registre logs por meio do `logger` de `@shared/logging/logger`: `logger.info('event_name', { field: value })`. Ele escreve uma linha JSON e adiciona o request id a partir do contexto da requisição. Dê ao evento um nome em `snake_case`, coloque os dados em campos e nunca registre um header, um body, um token, uma chave ou uma connection string. Onde não há contexto de requisição (um listener de `finish`, código que roda antes de o contexto começar), passe `requestId` nos campos.
 
-The tooling is the source of truth: [`eslint.config.mjs`](../eslint.config.mjs) and [`tsconfig.json`](../tsconfig.json). It requires 2-space indentation, single quotes, object keys aligned on the colon (`key-spacing`), no `console` methods other than `warn`, `error` and `info`, no unused variables (arguments prefixed with `_` are ignored), and TypeScript `strict` mode with decorators and decorator metadata enabled. Line endings are LF (`.gitattributes`).
+As ferramentas são a fonte da verdade: [`eslint.config.mjs`](../eslint.config.mjs) e [`tsconfig.json`](../tsconfig.json). Elas exigem indentação de 2 espaços, aspas simples, chaves de objeto alinhadas nos dois-pontos (`key-spacing`), nenhum método de `console` além de `warn`, `error` e `info`, nenhuma variável não usada (argumentos prefixados com `_` são ignorados) e o modo `strict` do TypeScript com decorators e metadata de decorators habilitados. Os finais de linha são LF (`.gitattributes`).
 
 ---
 
-## 16. Database, Prisma and Environment Variables
+## 16. Banco de dados, Prisma e variáveis de ambiente
 
-Workflows: [DEVELOPMENT.md §6](DEVELOPMENT.md#6-changing-the-database) and [§7](DEVELOPMENT.md#7-adding-an-environment-variable).
+Fluxos de trabalho: [DEVELOPMENT.md §6](DEVELOPMENT.md#6-alterando-o-banco-de-dados) e [§7](DEVELOPMENT.md#7-adicionando-uma-variável-de-ambiente).
 
 **MUST**
-- Every schema change ships with a committed migration created by `npm run prisma:migrate:dev -- --name <name>`, followed by `npm run prisma:generate`.
-- Never edit a migration folder that already exists; create a new one.
-- A migration is compatible with the previous code, because the pipeline applies it before the new code is deployed: add before removing, and never rename or drop a column in the same change that stops using it.
-- The SQL of a new migration is wrapped in `BEGIN;` / `COMMIT;`, so a failed run leaves nothing applied. Prisma does not roll back the statements that ran before an error.
-- Every model has `id String @id @default(cuid())`, `createdAt DateTime @default(now()) @map("created_at")` and `updatedAt DateTime @updatedAt @map("updated_at")`.
-- Tables use `@@map("<snake_plural>")`; multi-word fields use `@map("<snake_case>")`.
-- Monetary values use `Decimal @db.Decimal(18, 2)`.
-- Every unique constraint has a use case pre-check ([Section 9](#9-use-cases)).
-- When fields change, update the response schema and the entity example; `openapi-document.spec.ts` compares them with the Prisma model.
-- A change to `schema.prisma` without its migration fails `npm run test:integration` before any test (the migrated database must equal the schema): create the migration, do not silence the check.
-- Read environment variables through `env` from `src/config/env.ts`, declared in its Zod schema with the type, the range and, for an optional variable, a default (`.default(...)`). An invalid value must stop the start with a clear message; never cast a string to a type without checking it.
-- Add every variable to `.env.example`. If the Lambda needs it, add it to `provider.environment` in `serverless.yml`. A **required** variable also goes in both deploy jobs of `.github/workflows/deploy.yml`; an optional one with a default (like `DB_POOL_MAX`, `${env:DB_POOL_MAX, "2"}`) needs them only to be overridden.
-- Add a test in `src/config/__tests__/env.spec.ts` for a new rule, and a test value in `src/test/setup.ts` for a new required variable.
+- Toda mudança de schema vem com uma migration commitada, criada por `npm run prisma:migrate:dev -- --name <name>`, seguida de `npm run prisma:generate`.
+- Nunca edite uma pasta de migration que já existe; crie uma nova.
+- Uma migration é compatível com o código anterior, porque o pipeline a aplica antes de o código novo ser implantado: adicione antes de remover, e nunca renomeie nem apague uma coluna na mesma mudança que deixa de usá-la.
+- O SQL de uma nova migration é envolvido em `BEGIN;` / `COMMIT;`, para que uma execução com falha não deixe nada aplicado. O Prisma não desfaz os comandos que rodaram antes de um erro.
+- Todo model tem `id String @id @default(cuid())`, `createdAt DateTime @default(now()) @map("created_at")` e `updatedAt DateTime @updatedAt @map("updated_at")`.
+- As tabelas usam `@@map("<snake_plural>")`; campos com mais de uma palavra usam `@map("<snake_case>")`.
+- Valores monetários usam `Decimal @db.Decimal(18, 2)`.
+- Toda constraint unique tem uma pré-verificação no use case ([Seção 9](#9-use-cases)).
+- Quando campos mudam, atualize o schema de resposta e o exemplo de entidade; o `openapi-document.spec.ts` os compara com o model do Prisma.
+- Uma mudança no `schema.prisma` sem a sua migration faz o `npm run test:integration` falhar antes de qualquer teste (o banco migrado deve ser igual ao schema): crie a migration, não silencie a verificação.
+- Leia as variáveis de ambiente por meio do `env` de `src/config/env.ts`, declaradas no seu schema Zod com o tipo, o intervalo e, para uma variável opcional, um padrão (`.default(...)`). Um valor inválido deve interromper a inicialização com uma mensagem clara; nunca faça cast de uma string para um tipo sem verificá-la.
+- Adicione toda variável ao `.env.example`. Se o Lambda precisar dela, adicione-a a `provider.environment` no `serverless.yml`. Uma variável **obrigatória** também vai nos dois jobs de deploy do `.github/workflows/deploy.yml`; uma opcional com padrão (como `DB_POOL_MAX`, `${env:DB_POOL_MAX, "2"}`) só precisa deles para ser sobrescrita.
+- Adicione um teste em `src/config/__tests__/env.spec.ts` para uma nova regra, e um valor de teste em `src/test/setup.ts` para uma nova variável obrigatória.
 
 **SHOULD**
-- Foreign keys: `<relation>Id String @map("<relation>_id")` with `@@index([<relation>Id])`.
-- Text columns: `@db.VarChar(n)`; names use 100.
+- Chaves estrangeiras: `<relation>Id String @map("<relation>_id")` com `@@index([<relation>Id])`.
+- Colunas de texto: `@db.VarChar(n)`; nomes usam 100.
 
 **AVOID**
-- `process.env` outside `config/env.ts` (and `prisma.config.ts`, which runs in the Prisma CLI).
-- Declaring a variable `required` without wiring it for deployment (`serverless.yml`, the deploy jobs and the GitHub secrets).
-- Raising `DB_POOL_MAX` without doing the arithmetic of [SERVERLESS.md](SERVERLESS.md#database-connections): on Lambda the database sees the containers times the pool.
-- Composite unique constraints that include a nullable column and rely on the database alone: PostgreSQL treats `NULL`s as distinct, so such a constraint does not prevent duplicates where the column is `NULL`.
+- `process.env` fora do `config/env.ts` (e do `prisma.config.ts`, que roda na CLI do Prisma).
+- Declarar uma variável como `required` sem ligá-la ao deploy (`serverless.yml`, os jobs de deploy e os secrets do GitHub).
+- Aumentar o `DB_POOL_MAX` sem fazer a conta do [SERVERLESS.md](SERVERLESS.md#conexões-com-o-banco-de-dados): no Lambda o banco enxerga os containers vezes o pool.
+- Constraints unique compostas que incluem uma coluna anulável e dependem apenas do banco: o PostgreSQL trata os `NULL`s como distintos, então uma constraint assim não impede duplicatas onde a coluna é `NULL`.
 
 ---
 
-## 17. Code That Should Not Be Copied
+## 17. Código que não deve ser copiado
 
-Confirmed issues present in the committed code. Do not use them as references. None recorded yet.
+Problemas confirmados presentes no código commitado. Não os use como referência. Nenhum registrado ainda.
 
-| # | Pattern | Where | Why not | Instead |
+| # | Padrão | Onde | Por que não | Em vez disso |
 |---|---|---|---|---|
 | — | — | — | — | — |
 
-Add a row when you find code that breaks a rule above, and mirror it in [ARCHITECTURE.md §12](ARCHITECTURE.md#12-known-architectural-inconsistencies).
+Adicione uma linha quando encontrar código que quebre uma regra acima, e espelhe-a em [ARCHITECTURE.md §12](ARCHITECTURE.md#12-inconsistências-arquiteturais-conhecidas).
 
 ---
 
-## 18. Pull Request / Definition of Done
+## 18. Pull request / definição de pronto
 
-- [ ] Code follows this document; any deviation is justified in the PR.
-- [ ] Code is straightforward for another human developer to read and maintain.
-- [ ] No unnecessary abstraction, indirection or architectural pattern was introduced.
-- [ ] Validation schemas updated (`.strict()`, refine, `idParamsSchema`).
-- [ ] OpenAPI updated if the contract changed (paths, response schemas, examples, status codes).
-- [ ] Tests added/updated (use case specs, route spec, OpenAPI contract table for new modules).
-- [ ] `npm run lint` (0 errors, no new warnings), `npm run check:ts`, `npm run test:run` and `npm run test:integration` pass.
-- [ ] `npm run audit:prod` run, and the differences from the known findings reported (it does not block: [DEVELOPMENT.md §14](DEVELOPMENT.md#14-common-pitfalls), pitfall 24).
-- [ ] Migration committed and `prisma generate` run when `schema.prisma` changed; [DATA-MODEL.md](DATA-MODEL.md) describes the change.
-- [ ] Env vars wired in `env.ts`, `.env.example`, `serverless.yml` and CI when added.
-- [ ] Central registrations done: `shared/container`, `routes.ts`, `docs/openapi/modules.ts`, `tags.ts`.
-- [ ] Diff reviewed; no debug code; nothing from [Section 17](#17-code-that-should-not-be-copied) copied.
+- [ ] O código segue este documento; qualquer desvio está justificado no PR.
+- [ ] O código é direto para outra pessoa desenvolvedora ler e manter.
+- [ ] Nenhuma abstração, indireção ou padrão arquitetural desnecessário foi introduzido.
+- [ ] Schemas de validação atualizados (`.strict()`, refine, `idParamsSchema`).
+- [ ] OpenAPI atualizado se o contrato mudou (paths, schemas de resposta, exemplos, status codes).
+- [ ] Testes adicionados/atualizados (specs de use case, spec de rota, tabela de contrato OpenAPI para novos módulos).
+- [ ] `npm run lint` (0 erros, sem novos warnings), `npm run check:ts`, `npm run test:run` e `npm run test:integration` passam.
+- [ ] `npm run audit:prod` executado, e as diferenças em relação aos achados conhecidos reportadas (ele não bloqueia: [DEVELOPMENT.md §14](DEVELOPMENT.md#14-armadilhas-comuns), armadilha 24).
+- [ ] Migration commitada e `prisma generate` executado quando o `schema.prisma` mudou; o [DATA-MODEL.md](DATA-MODEL.md) descreve a mudança.
+- [ ] Variáveis de ambiente ligadas em `env.ts`, `.env.example`, `serverless.yml` e no CI quando adicionadas.
+- [ ] Registros centrais feitos: `shared/container`, `routes.ts`, `docs/openapi/modules.ts`, `tags.ts`.
+- [ ] Diff revisado; sem código de debug; nada da [Seção 17](#17-código-que-não-deve-ser-copiado) copiado.
 
 ---
 
-## 19. Quick Reference
+## 19. Referência rápida
 
 ```
 route ─► validateRequest ─► controllerAdapter ─► Controller ─► UseCase.execute
@@ -413,22 +414,22 @@ route ─► validateRequest ─► controllerAdapter ─► Controller ─► U
                                     prisma ◄─ <Module>Repository ◄─ I<Module>Repository
 ```
 
-| Concern | Convention |
+| Preocupação | Convenção |
 |---|---|
-| Readability | Human-readable, explicit and maintainable code first |
-| Design | Prefer simple, established OOP/patterns; avoid speculative architecture |
-| Module isolation | No imports between modules |
+| Legibilidade | Primeiro código legível para humanos, explícito e de fácil manutenção |
+| Design | Prefira OOP/padrões simples e consagrados; evite arquitetura especulativa |
+| Isolamento de módulos | Sem imports entre módulos |
 | Endpoint | `validateRequest(...)` → `controllerAdapter(Controller, 'method')` |
 | `:id` | `idParamsSchema` (CUID) |
-| Success status | create 201, list/get/update 200, delete 204 |
-| Controller | Use cases only; no logic, no try/catch |
-| Use case | `@injectable`, one `execute`, one repository via token |
-| Expected errors | Throw `BadRequestError` / `NotFoundError` / `ConflictError` |
-| Database access | Repository implementation only; writes wrapped in `prismaCall` |
-| DI | `registerSingleton(TOKEN, Repository)` in `shared/container/index.ts` |
-| Create / update schemas | `.strict()`; update + at-least-one-field refine |
+| Status de sucesso | create 201, list/get/update 200, delete 204 |
+| Controller | Apenas use cases; sem lógica, sem try/catch |
+| Use case | `@injectable`, um `execute`, um repositório por token |
+| Erros esperados | Lance `BadRequestError` / `NotFoundError` / `ConflictError` |
+| Acesso ao banco | Apenas a implementação do repositório; escritas envolvidas em `prismaCall` |
+| DI | `registerSingleton(TOKEN, Repository)` em `shared/container/index.ts` |
+| Schemas de create / update | `.strict()`; update + refine de pelo menos um campo |
 | DTOs | `z.infer<typeof schema>` |
-| Response schemas | Explicit, Prisma model as JSON, `.openapi('<Module>')` |
-| OpenAPI errors | `responseRef(...)` + `...globalErrorResponses` |
-| Env vars | `env` from `config/env.ts` + `.env.example` + serverless + CI |
-| Done | lint, check:ts, test:run green |
+| Schemas de resposta | Explícitos, model do Prisma como JSON, `.openapi('<Module>')` |
+| Erros no OpenAPI | `responseRef(...)` + `...globalErrorResponses` |
+| Variáveis de ambiente | `env` de `config/env.ts` + `.env.example` + serverless + CI |
+| Pronto | lint, check:ts, test:run verdes |

@@ -44,3 +44,20 @@ export class PayloadTooLargeError extends AppError {
     super(413, message, 'PAYLOAD_TOO_LARGE');
   }
 }
+
+// errorHandler sends retryAfterSeconds in the Retry-After header
+export class TooManyRequestsError extends AppError {
+  constructor(
+    public readonly retryAfterSeconds: number,
+    message = 'Too many requests',
+    code = 'RATE_LIMITED'
+  ) {
+    super(429, message, code);
+  }
+}
+
+export class GatewayTimeoutError extends AppError {
+  constructor(message = 'Gateway timeout', code = 'GATEWAY_TIMEOUT') {
+    super(504, message, code);
+  }
+}

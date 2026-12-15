@@ -1,24 +1,24 @@
-# 0002. Modules made of route, controller, use case and repository
+# 0002. Módulos compostos por rota, controller, use case e repositório
 
-- **Status:** Accepted
-- **Date:** 2026-11-23
+- **Status:** Aceito
+- **Data:** 2026-11-23
 
-## Context
+## Contexto
 
-Business rules should be testable without HTTP and without a database, the code that talks to the database should be in one place, and a developer should find the same files in the same folders in every resource. Over-engineering is also a risk: the services are CRUD-heavy, and a design with many layers would cost more than it returns.
+As regras de negócio devem ser testáveis sem HTTP e sem banco de dados, o código que conversa com o banco deve ficar em um só lugar, e uma pessoa desenvolvedora deve encontrar os mesmos arquivos nas mesmas pastas em todo recurso. O excesso de engenharia também é um risco: os serviços são centrados em CRUD, e um design com muitas camadas custaria mais do que devolve.
 
-## Decision
+## Decisão
 
-Every resource is a **module** under `src/modules/<name>/` with a route, a controller, one use case per operation, a repository interface with its implementation, Zod schemas and DTOs. The flow is route → `validateRequest` → controller → use case → repository → Prisma. The controller sets the status and holds no rules; the use case holds the rules and never imports Prisma; only the repository touches the database; **modules never import each other**.
+Todo recurso é um **módulo** em `src/modules/<nome>/` com uma rota, um controller, um use case por operação, uma interface de repositório com sua implementação, schemas Zod e DTOs. O fluxo é rota → `validateRequest` → controller → use case → repositório → Prisma. O controller define o status e não contém regras; o use case contém as regras e nunca importa o Prisma; só o repositório toca o banco de dados; **os módulos nunca importam uns aos outros**.
 
-## Alternatives considered
+## Alternativas consideradas
 
-- **Controllers that call Prisma directly.** Fewest files, but the rules end up tied to Express and to the database, so testing them needs both.
-- **One service class per module.** It collects unrelated operations and grows; one use case per operation keeps each rule small and its test next to it.
-- **DDD, hexagonal or CQRS.** Rejected for now (`docs/CONVENTIONS.md`, "Design and Readability"): they add concepts the services do not yet need, and a pattern added without a demonstrated problem is a cost for every developer who reads the code.
+- **Controllers que chamam o Prisma diretamente.** Menos arquivos, mas as regras ficam amarradas ao Express e ao banco, então testá-las exige os dois.
+- **Uma classe de service por módulo.** Ela junta operações sem relação e cresce; um use case por operação mantém cada regra pequena e o seu teste ao lado.
+- **DDD, hexagonal ou CQRS.** Rejeitados por enquanto (`docs/CONVENTIONS.md`, "Design e legibilidade"): acrescentam conceitos de que os serviços ainda não precisam, e um padrão adicionado sem um problema demonstrado é um custo para toda pessoa que lê o código.
 
-## Consequences
+## Consequências
 
-- Use cases are tested with a hand-written repository mock, in milliseconds; the repository is tested against a real database ([integration tests](../DEVELOPMENT.md#10-testing)).
-- A CRUD module has about twenty files. That is ceremony for a trivial resource, so the template ships the `example` module to copy and the steps to do it ([DEVELOPMENT.md §4](../DEVELOPMENT.md#4-how-to-add-a-new-module)).
-- Because modules are isolated, a rule that spans two modules has no obvious home. It needs an explicit decision (a new ADR), not an import.
+- Os use cases são testados com um mock de repositório escrito à mão, em milissegundos; o repositório é testado contra um banco real ([testes de integração](../DEVELOPMENT.md#10-testes)).
+- Um módulo CRUD tem cerca de vinte arquivos. Isso é cerimônia para um recurso trivial, por isso o template traz o módulo `example` para copiar e os passos para fazê-lo ([DEVELOPMENT.md §4](../DEVELOPMENT.md#4-como-adicionar-um-novo-módulo)).
+- Como os módulos são isolados, uma regra que atravessa dois módulos não tem um lar óbvio. Ela exige uma decisão explícita (um novo ADR), não um import.

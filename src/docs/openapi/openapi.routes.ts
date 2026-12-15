@@ -22,7 +22,7 @@ router.get('/openapi.json', (_req, res) => {
 
 const swaggerUiSetup: RequestHandler = (req, res, next) => {
   swaggerUiHandler ??= swaggerUi.setup(getOpenApiDocument(), {
-    customSiteTitle : 'My Service API Documentation',
+    customSiteTitle : 'Órbita Gateway API Documentation',
     swaggerOptions  : {
       persistAuthorization   : true,
       displayRequestDuration : true,
