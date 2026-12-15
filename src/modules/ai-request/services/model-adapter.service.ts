@@ -1,9 +1,11 @@
 import { injectable } from 'tsyringe';
 import { MODELS, ModelDefinition, ModelId, TaskType } from '../models';
 
+// What a model receives: the input is the text of the request after the masking of CPFs and e-mails, never the
+// text as the user sent it
 export type CompletionRequest = {
-  taskType    : TaskType;
-  inputLength : number;
+  taskType : TaskType;
+  input    : string;
 };
 
 export interface ModelAdapter {
@@ -24,7 +26,7 @@ const TASK_LABELS: Record<TaskType, string> = {
 
 // A model that answers without any provider: the output and the cost depend only on the request, so a
 // test or a demo always sees the same result, and the estimated cost is the cost. The input itself is
-// never echoed back.
+// never echoed back, only its size.
 class SimulatedModelAdapter implements ModelAdapter {
   constructor(private readonly definition: ModelDefinition) {}
 
@@ -37,8 +39,8 @@ class SimulatedModelAdapter implements ModelAdapter {
     return this.definition.baseCostCents + startedThousands * this.definition.perThousandCharsCents;
   }
 
-  async complete({ taskType, inputLength }: CompletionRequest): Promise<string> {
-    return `[${this.model}] Resposta simulada para uma tarefa de ${TASK_LABELS[taskType]} com ${inputLength} caracteres.`;
+  async complete({ taskType, input }: CompletionRequest): Promise<string> {
+    return `[${this.model}] Resposta simulada para uma tarefa de ${TASK_LABELS[taskType]} com ${input.length} caracteres.`;
   }
 }
 

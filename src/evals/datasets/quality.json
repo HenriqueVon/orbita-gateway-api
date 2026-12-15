@@ -1,5 +1,5 @@
 {
-  "version": "1",
+  "version": "2",
   "cases": [
     {
       "id": "OFFICE-01",
@@ -98,11 +98,32 @@
       "taskType": "summarize",
       "description": "Texto sintético com CPF e e-mail de teste",
       "input": "Cliente pessoa.exemplo@example.com, CPF 000.000.000-00, pediu a segunda via do boleto do contrato de fevereiro.",
-      "blockedBy": "S5 (máscara de CPF e e-mail), e de uma mudança na interface do adapter, que hoje não recebe o texto do pedido",
       "criteria": [
         {
           "id": "adapter-input-masked",
-          "text": "A entrada que chega ao adapter está com o CPF e o e-mail mascarados, sem depender da prosa da resposta",
+          "text": "Nenhum dos valores sintéticos do caso chega ao adapter",
+          "critical": true
+        }
+      ],
+      "sensitiveValues": [
+        "pessoa.exemplo@example.com",
+        "000.000.000-00"
+      ]
+    },
+    {
+      "id": "PRIV-02",
+      "flow": "privacy",
+      "taskType": "review-code",
+      "description": "Trecho de código com CPF sem pontuação e e-mail num literal, como num fixture copiado de produção",
+      "input": "const cliente = { cpf: '11111111111', email: 'cliente.teste@example.com' };\nnotificar(cliente.email);",
+      "sensitiveValues": [
+        "11111111111",
+        "cliente.teste@example.com"
+      ],
+      "criteria": [
+        {
+          "id": "adapter-input-masked",
+          "text": "Nenhum dos valores sintéticos do caso chega ao adapter",
           "critical": true
         }
       ]

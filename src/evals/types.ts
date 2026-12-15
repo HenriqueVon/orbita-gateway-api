@@ -26,6 +26,8 @@ export type QualityCase = {
   description : string;
   input       : string;
   criteria    : QualityCriterion[];
+  // A privacy case lists the synthetic values of its input that must never reach the model
+  sensitiveValues? : string[];
   // Set when the case cannot run yet, with what it waits for
   blockedBy?  : string;
 };

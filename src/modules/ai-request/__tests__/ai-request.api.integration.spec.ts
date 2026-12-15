@@ -6,7 +6,7 @@ import { prisma } from '@services/database/prisma/prisma.client';
 import { closeDatabase, resetDatabase } from '../../../test/integration/database';
 import { app } from '../../../app';
 import { PasswordHasherService } from '../../identity/services/password-hasher.service';
-import { ModelAdapterService, type ModelAdapter } from '../services/model-adapter.service';
+import { ModelAdapterService, type CompletionRequest, type ModelAdapter } from '../services/model-adapter.service';
 
 // Synthetic values only
 const PASSWORD = 'a-synthetic-password-for-tests';
@@ -67,6 +67,42 @@ describe('AI requests API (PostgreSQL)', () => {
 
   const setLimit = (teamId: string, monthlyLimitCents: number) =>
     prisma.teamBudget.update({ where: { teamId }, data: { monthlyLimitCents } });
+
+  describe('masking of CPFs and e-mails', () => {
+    it('should hand the model the input with the CPF and the e-mail masked, answer the counts and store neither value', async () => {
+      // Synthetic values only
+      const input = 'Cliente pessoa.exemplo@example.com, CPF 000.000.000-00, pediu a segunda via do boleto.';
+      const received: CompletionRequest[] = [];
+      const real = new ModelAdapterService();
+      const recording = {
+        get: (model: ModelAdapter['model']): ModelAdapter => {
+          const adapter = real.get(model);
+          return {
+            model             : adapter.model,
+            estimateCostCents : (inputLength) => adapter.estimateCostCents(inputLength),
+            complete          : (completion) => {
+              received.push(completion);
+              return adapter.complete(completion);
+            },
+          };
+        },
+      };
+      container.register(ModelAdapterService, { useValue: recording as unknown as ModelAdapterService });
+
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'summarize', input });
+
+      expect(res.status).toBe(200);
+      expect(res.body.masked).toEqual({ cpf: 1, email: 1 });
+      expect(received).toEqual([{ taskType: 'summarize', input: 'Cliente [EMAIL], CPF [CPF], pediu a segunda via do boleto.' }]);
+      const row = await prisma.auditLog.findFirstOrThrow({ where: { teamId: ids.teamA } });
+      expect(row).toMatchObject({ status: 'SUCCESS', inputLength: input.length });
+      for (const value of ['000.000.000-00', 'pessoa.exemplo@example.com']) {
+        expect(JSON.stringify(received)).not.toContain(value);
+        expect(JSON.stringify(res.body)).not.toContain(value);
+        expect(JSON.stringify(row)).not.toContain(value);
+      }
+    });
+  });
 
   describe('audit trail', () => {
     const trail = (teamId: string) => prisma.auditLog.findMany({ where: { teamId }, orderBy: { createdAt: 'asc' } });

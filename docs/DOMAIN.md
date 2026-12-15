@@ -51,7 +51,10 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | A resposta traz o modelo, a complexidade e o motivo. O motivo (`complexidade 3 >= 3: modelo avançado`) e a resposta simulada são escritos em português, porque a tela os mostra como chegam; a resposta de um provider real não segue esta regra | Enforced | `CreateAiRequestUseCase`, `ModelRouterService`, `ModelAdapterService` |
 | Custo em centavos inteiros: `orbita-lite` 2 + 1 por 1.000 caracteres iniciados; `orbita-pro` 10 + 5 por 1.000 caracteres iniciados | Enforced | `ModelAdapterService`, `MODELS` |
 | A entrada tem de 1 a 20.000 caracteres | Enforced | `createAiRequestSchema` |
-| O conteúdo do pedido não é guardado nem devolvido | Enforced | Nada é gravado nesta fatia; a saída simulada não repete a entrada |
+| O conteúdo do pedido não é guardado nem devolvido | Enforced | A auditoria guarda só o tamanho; a saída simulada não repete a entrada |
+| O modelo recebe a entrada com CPFs (11 dígitos, com ou sem `.` e `-`) e e-mails trocados por `[CPF]` e `[EMAIL]`; a resposta conta quantos foram mascarados (`masked`), nunca os valores | Enforced | `PiiMaskingService`, chamado pelo `CreateAiRequestUseCase` antes do adapter ([ADR 0010](adr/0010-masking-cpf-and-email-before-the-model.md)) |
+| O roteamento, o custo e o tamanho na auditoria são os do texto como o usuário mandou, não os do texto mascarado | Enforced | `CreateAiRequestUseCase` |
+| A máscara não é anonimização: e-mail por extenso, CPF separado por espaços, nomes, telefones, RG e endereços passam | Open | Limite documentado no ADR 0010 |
 | O orçamento é mensal, por equipe, em centavos, e o mês é o mês do calendário em UTC | Enforced | `team_budgets`, `team_budget_usages`, `monthStartUtc` |
 | Uma equipe sem orçamento tem os pedidos recusados com `403 BUDGET_NOT_CONFIGURED` | Enforced | `CreateAiRequestUseCase` |
 | O custo é reservado antes da chamada ao modelo; um pedido que passaria do limite é recusado com `429 BUDGET_EXCEEDED`, sem cobrança, e o `Retry-After` diz quando começa o próximo mês | Enforced | `TeamBudgetRepository.reserve` ([ADR 0008](adr/0008-budget-reservation-with-a-conditional-update.md)) |

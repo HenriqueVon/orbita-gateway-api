@@ -9,7 +9,12 @@ export const aiRequestResponseSchema = z.object({
   reason     : z.string(),
   costCents  : z.number().int(),
   output     : z.string(),
-  budget     : z.object({
+  // How many values were masked before the model, never the values
+  masked     : z.object({
+    cpf   : z.number().int(),
+    email : z.number().int(),
+  }),
+  budget: z.object({
     limitCents     : z.number().int(),
     usedCents      : z.number().int(),
     remainingCents : z.number().int(),

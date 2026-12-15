@@ -24,15 +24,19 @@ describe('the datasets of the repository', () => {
     expect(routing.cases.some((item) => item.group === 'size-misleads')).toBe(true);
   });
 
-  it('should have the five quality cases of EVALS.md', () => {
-    expect(quality.cases.map((item) => item.id)).toEqual(['OFFICE-01', 'OFFICE-02', 'DEV-01', 'DEV-02', 'PRIV-01']);
+  it('should have the quality cases of EVALS.md', () => {
+    expect(quality.cases.map((item) => item.id)).toEqual(['OFFICE-01', 'OFFICE-02', 'DEV-01', 'DEV-02', 'PRIV-01', 'PRIV-02']);
   });
 
-  it('should keep the case that waits for the mask blocked, with a critical criterion', () => {
-    const privacy = quality.cases.find((item) => item.id === 'PRIV-01')!;
+  it('should run the privacy cases, each with its sensitive values and a critical criterion', () => {
+    const privacy = quality.cases.filter((item) => item.flow === 'privacy');
 
-    expect(privacy.blockedBy).toBeDefined();
-    expect(privacy.criteria.some((criterion) => criterion.critical)).toBe(true);
+    expect(privacy).toHaveLength(2);
+    for (const item of privacy) {
+      expect(item.blockedBy).toBeUndefined();
+      expect(item.sensitiveValues?.length).toBeGreaterThan(0);
+      expect(item.criteria.every((criterion) => criterion.critical)).toBe(true);
+    }
   });
 
   it('should have a critical criterion in every quality case, for factual correctness', () => {
@@ -41,11 +45,12 @@ describe('the datasets of the repository', () => {
     }
   });
 
-  it('should use only synthetic data: example.com e-mails and an all-zero CPF', () => {
+  it('should use only synthetic data: example.com e-mails and CPFs made of one repeated digit', () => {
     const text = JSON.stringify([routing, quality]);
 
     expect(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.every((email) => email.endsWith('@example.com'))).toBe(true);
     expect(text.match(/\d{3}\.\d{3}\.\d{3}-\d{2}/g)?.every((cpf) => cpf === '000.000.000-00')).toBe(true);
+    expect(text.match(/(?<!\d)\d{11}(?!\d)/g)?.every((cpf) => /^(\d)\1{10}$/.test(cpf))).toBe(true);
   });
 });
 
@@ -68,5 +73,27 @@ describe('the validation of a dataset', () => {
     const item = { id: 'Q-1', flow: 'office', taskType: 'summarize', description: 'd', input: 'i', criteria: [criterion, criterion] };
 
     expect(() => parseQualityDataset({ version: '1', cases: [item] })).toThrow('Q-1');
+  });
+
+  describe('a privacy case', () => {
+    const criterion = { id: 'masked', text: 't', critical: true };
+    const privacy = { id: 'P-1', flow: 'privacy', taskType: 'summarize', description: 'd', input: 'CPF 000.000.000-00', sensitiveValues: ['000.000.000-00'], criteria: [criterion] };
+
+    it('should accept one with its values in its input and a single criterion', () => {
+      expect(() => parseQualityDataset({ version: '1', cases: [privacy] })).not.toThrow();
+    });
+
+    it('should refuse one without sensitive values, unless it is blocked', () => {
+      expect(() => parseQualityDataset({ version: '1', cases: [{ ...privacy, sensitiveValues: undefined }] })).toThrow('P-1');
+      expect(() => parseQualityDataset({ version: '1', cases: [{ ...privacy, sensitiveValues: undefined, blockedBy: 'x' }] })).not.toThrow();
+    });
+
+    it('should refuse a sensitive value that is not in the input, which would always pass', () => {
+      expect(() => parseQualityDataset({ version: '1', cases: [{ ...privacy, sensitiveValues: ['11111111111'] }] })).toThrow('not in its input');
+    });
+
+    it('should refuse more than one criterion, since the check gives one score', () => {
+      expect(() => parseQualityDataset({ version: '1', cases: [{ ...privacy, criteria: [criterion, { ...criterion, id: 'other' }] }] })).toThrow('P-1');
+    });
   });
 });

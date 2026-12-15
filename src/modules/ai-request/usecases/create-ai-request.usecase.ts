@@ -12,6 +12,7 @@ import { ITeamBudgetRepository } from '../repositories/iteam-budget.repository';
 import { TEAM_BUDGET_REPOSITORY } from '../repositories/team-budget.tokens';
 import { ModelRouterService } from '../services/model-router.service';
 import { ModelAdapter, ModelAdapterService } from '../services/model-adapter.service';
+import { PiiMaskingService } from '../services/pii-masking.service';
 import { monthStartUtc, secondsUntilNextMonthUtc } from '../budget-period';
 import { AiRequestResponseDto, CreateAiRequestDto } from '../dtos';
 
@@ -26,6 +27,8 @@ class AdapterTimeoutError extends Error {}
 // 2. When the model answers, the row is completed; when it fails, one transaction gives the reservation
 //    back and completes the row. A process that stops in between leaves a PENDING row.
 // Any other outcome (team not found, no budget, budget exceeded) is written final.
+// The model receives the input with its CPFs and e-mails masked (ADR 0010). The route and the cost are decided on the
+// input as the user sent it, so the masking never moves a request to another model.
 @injectable()
 export class CreateAiRequestUseCase {
   constructor(
@@ -41,6 +44,8 @@ export class CreateAiRequestUseCase {
     private readonly modelRouter: ModelRouterService,
     @inject(ModelAdapterService)
     private readonly modelAdapters: ModelAdapterService,
+    @inject(PiiMaskingService)
+    private readonly piiMasking: PiiMaskingService,
   ) {}
 
   async execute(user: AuthenticatedUser, dto: CreateAiRequestDto): Promise<AiRequestResponseDto> {
@@ -83,8 +88,9 @@ export class CreateAiRequestUseCase {
       throw new TooManyRequestsError(secondsUntilNextMonthUtc(now), 'The monthly budget of the team is exhausted', 'BUDGET_EXCEEDED');
     }
 
-    // Step 2: call the model, then complete the row
-    const output = await this.complete(adapter, dto, periodStart, costCents, started.auditLogId);
+    // Step 2: call the model with the masked input, then complete the row
+    const { text: maskedInput, masked } = this.piiMasking.mask(dto.input);
+    const output = await this.complete(adapter, dto, maskedInput, periodStart, costCents, started.auditLogId);
     await this.auditLogs.complete(started.auditLogId, { status: 'SUCCESS', costCents });
 
     const { reservation } = started;
@@ -96,6 +102,7 @@ export class CreateAiRequestUseCase {
       reason,
       costCents,
       output,
+      masked,
       budget   : {
         limitCents     : reservation.limitCents,
         usedCents      : reservation.usedCents,
@@ -107,14 +114,16 @@ export class CreateAiRequestUseCase {
 
   // A simulated model charges nothing for a call that failed, so its reservation goes back. A real provider
   // may charge for a call that timed out: it needs a reconciliation rule before it replaces the simulation.
-  private async complete(adapter: ModelAdapter, dto: CreateAiRequestDto, periodStart: Date, costCents: number, auditLogId: string): Promise<string> {
+  private async complete(
+    adapter: ModelAdapter, dto: CreateAiRequestDto, maskedInput: string, periodStart: Date, costCents: number, auditLogId: string,
+  ): Promise<string> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => reject(new AdapterTimeoutError()), env.routing.adapterTimeoutMs);
     });
 
     try {
-      return await Promise.race([adapter.complete({ taskType: dto.taskType, inputLength: dto.input.length }), timeout]);
+      return await Promise.race([adapter.complete({ taskType: dto.taskType, input: maskedInput }), timeout]);
     } catch (error) {
       const timedOut = error instanceof AdapterTimeoutError;
 

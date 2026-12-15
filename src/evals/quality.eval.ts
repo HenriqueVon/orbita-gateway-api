@@ -17,10 +17,10 @@ export type QualityCaseResult =
   | { case: QualityCase, status: 'not-evaluable', reason: string }
   | { case: QualityCase, status: 'blocked', reason: string };
 
-// Why no case is graded today: the simulated adapter is given the type and the size of the request, never its content,
-// and answers with a fixed sentence. An answer that cannot depend on the input has no quality to score.
+// Why no Office or Dev case is graded today: the simulated adapter receives the masked input but answers with a fixed
+// sentence that only states its size. An answer that does not depend on the input has no quality to score.
 export const SIMULATED_NOT_EVALUABLE_REASON =
-  'O adapter simulado não recebe o conteúdo do pedido e responde sempre com a mesma frase: não há resposta a pontuar.';
+  'O adapter simulado responde sempre com uma frase fixa, que não depende do conteúdo do pedido: não há resposta a pontuar.';
 
 // Scores 0 to 2 per criterion: 0 absent or wrong, 1 partial, 2 adequate. Every criterion needs a score, and a score
 // of 0 on a critical one is reported apart from the total. No pass mark is set here: there is no data to choose it.
@@ -35,6 +35,27 @@ export function scoreQuality(criteria: QualityCriterion[], scores: Record<string
     total            : criteria.reduce((sum, criterion) => sum + scores[criterion.id], 0),
     max              : criteria.length * 2,
     criticalFailures : criteria.filter((criterion) => criterion.critical && scores[criterion.id] === 0).map((criterion) => criterion.id),
+  };
+}
+
+// The grade of a privacy case, given without a person: the text the model would receive must hold none of the synthetic
+// values the case lists. The values come from the dataset, not from the masking rule, so the rule is not graded by
+// itself. Any other case, or a privacy case without values, is left to a grader (null).
+export function gradePrivacyCase(qualityCase: QualityCase, mask: (text: string) => string): QualityGrade | null {
+  if (qualityCase.flow !== 'privacy' || !qualityCase.sensitiveValues) {
+    return null;
+  }
+
+  const sent = mask(qualityCase.input);
+  const total = qualityCase.sensitiveValues.length;
+  const leaked = qualityCase.sensitiveValues.filter((value) => sent.includes(value)).length;
+  const score: CriterionScore = leaked === 0 ? 2 : 0;
+
+  return {
+    scores        : Object.fromEntries(qualityCase.criteria.map((criterion) => [criterion.id, score])),
+    justification : leaked === 0
+      ? `Nenhum dos valores sintéticos do caso (${total}) chegou ao adapter.`
+      : `${leaked} de ${total} valores sintéticos do caso chegaram ao adapter.`,
   };
 }
 

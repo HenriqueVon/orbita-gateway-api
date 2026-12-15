@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { runQualityEval, scoreQuality, SIMULATED_NOT_EVALUABLE_REASON } from '../quality.eval';
+import { PiiMaskingService } from '@modules/ai-request/services/pii-masking.service';
+import { gradePrivacyCase, runQualityEval, scoreQuality, SIMULATED_NOT_EVALUABLE_REASON } from '../quality.eval';
 import type { QualityCase, QualityCriterion } from '../types';
 
 const criteria: QualityCriterion[] = [
@@ -56,5 +57,37 @@ describe('runQualityEval', () => {
     const [result] = runQualityEval([qualityCase()], grade);
 
     expect(result).toMatchObject({ status: 'graded', verdict: { total: 3, max: 4, criticalFailures: [] } });
+  });
+});
+
+describe('gradePrivacyCase', () => {
+  const masking = new PiiMaskingService();
+  const mask = (text: string) => masking.mask(text).text;
+  const privacyCase = qualityCase({
+    id              : 'P-1',
+    flow            : 'privacy',
+    input           : 'Cliente pessoa.exemplo@example.com, CPF 000.000.000-00.',
+    sensitiveValues : ['pessoa.exemplo@example.com', '000.000.000-00'],
+    criteria        : [{ id: 'masked', text: 'no value reaches the model', critical: true }],
+  });
+
+  it('should give the full score when no listed value reaches the model', () => {
+    const [result] = runQualityEval([privacyCase], (item) => gradePrivacyCase(item, mask));
+
+    expect(result).toMatchObject({ status: 'graded', verdict: { total: 2, max: 2, criticalFailures: [] } });
+  });
+
+  it('should fail critically when a listed value reaches the model, and count the leaks without printing them', () => {
+    const leakEverything = (text: string) => text;
+    const grade = gradePrivacyCase(privacyCase, leakEverything)!;
+
+    expect(grade.scores).toEqual({ masked: 0 });
+    expect(grade.justification).toBe('2 de 2 valores sintéticos do caso chegaram ao adapter.');
+    expect(grade.justification).not.toContain('000.000.000-00');
+    expect(scoreQuality(privacyCase.criteria, grade.scores).criticalFailures).toEqual(['masked']);
+  });
+
+  it('should leave the Office and Dev cases to a grader', () => {
+    expect(gradePrivacyCase(qualityCase(), mask)).toBeNull();
   });
 });

@@ -17,13 +17,14 @@ const routingCaseSchema = z.object({
 });
 
 const qualityCaseSchema = z.object({
-  id          : z.string().min(1),
-  flow        : z.enum(['office', 'dev', 'privacy']),
-  taskType    : z.enum(TASK_TYPES),
-  description : z.string().min(1),
-  input       : z.string().min(1),
-  blockedBy   : z.string().min(1).optional(),
-  criteria    : z.array(z.object({ id: z.string().min(1), text: z.string().min(1), critical: z.boolean() })).min(1),
+  id              : z.string().min(1),
+  flow            : z.enum(['office', 'dev', 'privacy']),
+  taskType        : z.enum(TASK_TYPES),
+  description     : z.string().min(1),
+  input           : z.string().min(1),
+  blockedBy       : z.string().min(1).optional(),
+  sensitiveValues : z.array(z.string().min(1)).min(1).optional(),
+  criteria        : z.array(z.object({ id: z.string().min(1), text: z.string().min(1), critical: z.boolean() })).min(1),
 });
 
 const routingDatasetSchema = z.object({ version: z.string().min(1), cases: z.array(routingCaseSchema).min(1) });
@@ -33,6 +34,21 @@ function assertUniqueIds(ids: string[], where: string): void {
   const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
   if (repeated.length > 0) {
     throw new Error(`Repeated case ids in ${where}: ${[...new Set(repeated)].join(', ')}`);
+  }
+}
+
+// A privacy case is graded without a person (gradePrivacyCase): it needs the values to look for, each one written in its
+// input, and a single criterion, which the check scores
+function assertPrivacyCase(item: z.infer<typeof qualityCaseSchema>): void {
+  if (item.flow !== 'privacy' || item.blockedBy) {
+    return;
+  }
+  if (!item.sensitiveValues || item.criteria.length !== 1) {
+    throw new Error(`The privacy case ${item.id} needs sensitiveValues and exactly one criterion`);
+  }
+  const missing = item.sensitiveValues.filter((value) => !item.input.includes(value));
+  if (missing.length > 0) {
+    throw new Error(`The privacy case ${item.id} lists ${missing.length} sensitive value(s) that are not in its input`);
   }
 }
 
@@ -47,6 +63,7 @@ export function parseQualityDataset(raw: unknown): QualityDataset {
   assertUniqueIds(dataset.cases.map((item) => item.id), 'the quality dataset');
   for (const item of dataset.cases) {
     assertUniqueIds(item.criteria.map((criterion) => criterion.id), `the criteria of ${item.id}`);
+    assertPrivacyCase(item);
   }
   return dataset as QualityDataset;
 }
