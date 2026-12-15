@@ -108,7 +108,7 @@ describe('Audit logs API (PostgreSQL)', () => {
     expect((await request(app).get('/v1/api/audit-logs').set('authorization', 'Bearer x')).status).toBe(401);
     expect((await list(null)).status).toBe(401);
     expect((await list('not-a-token')).status).toBe(401);
-    expect((await request(app).get('/v1/api/audit-logs').set('x-api-key', 'wrong').set('authorization', `Bearer ${adminA}`)).status).toBe(403);
+    expect((await request(app).get('/v1/api/audit-logs').set('x-api-key', 'wrong').set('authorization', `Bearer ${adminA}`)).status).toBe(401);
   });
 
   it('should page with a cursor, without repeating or skipping a row', async () => {

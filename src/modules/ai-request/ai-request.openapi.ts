@@ -53,7 +53,7 @@ openApiRegistry.registerPath({
     400 : responseRef('ValidationError'),
     ...globalErrorResponses,
     401 : responseRef('InvalidAccessToken'),
-    403 : responseRef('ForbiddenOrNoBudget'),
+    403 : responseRef('BudgetNotConfigured'),
     404 : responseRef('NotFound'),
     429 : responseRef('BudgetExceeded'),
     504 : responseRef('ModelTimeout'),
