@@ -220,3 +220,7 @@ Nenhuma registrada ainda. Registre aqui, com o arquivo e o motivo, qualquer cois
 - [ ] Lint, checagem de tipos, a suíte unitária e a suíte de integração passam.
 
 Passo a passo: [DEVELOPMENT.md §4](DEVELOPMENT.md#4-como-adicionar-um-novo-módulo).
+
+## Simulação por tarefa
+
+O caso de uso entrega a entrada mascarada ao adapter escolhido pelo roteador. O adapter chama as funções de Office ou carrega o analisador de sintaxe do Dev. As regras produtivas não importam datasets nem avaliadores. A execução offline usa as mesmas funções de roteamento, máscara e conclusão e pontua o texto em uma camada separada. Consulte [as regras e os limites](DOMAIN.md#simuladores-de-office-e-dev).

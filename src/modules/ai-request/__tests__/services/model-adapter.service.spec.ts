@@ -15,7 +15,7 @@ describe('ModelAdapterService', () => {
     expect(sut.get(model).estimateCostCents(inputLength)).toBe(costCents);
   });
 
-  it('should answer the same thing every time and never echo the input', async () => {
+  it('should respond deterministically when a single sentence cannot be condensed', async () => {
     const adapter = sut.get('orbita-lite');
 
     const input = 'Resumo da reunião de planejamento.';
@@ -23,7 +23,7 @@ describe('ModelAdapterService', () => {
     const first = await adapter.complete({ taskType: 'summarize', input });
 
     expect(await adapter.complete({ taskType: 'summarize', input })).toBe(first);
-    expect(first).toBe(`[orbita-lite] Resposta simulada para uma tarefa de resumo com ${input.length} caracteres.`);
+    expect(first).toContain('frases completas');
     expect(first).not.toContain('reunião');
   });
 

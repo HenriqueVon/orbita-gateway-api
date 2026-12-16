@@ -72,14 +72,13 @@ describe('gradePrivacyCase', () => {
   });
 
   it('should give the full score when no listed value reaches the model', () => {
-    const [result] = runQualityEval([privacyCase], (item) => gradePrivacyCase(item, mask));
+    const [result] = runQualityEval([privacyCase], (item) => gradePrivacyCase(item, mask(item.input), 'Resposta'));
 
     expect(result).toMatchObject({ status: 'graded', verdict: { total: 2, max: 2, criticalFailures: [] } });
   });
 
   it('should fail critically when a listed value reaches the model, and count the leaks without printing them', () => {
-    const leakEverything = (text: string) => text;
-    const grade = gradePrivacyCase(privacyCase, leakEverything)!;
+    const grade = gradePrivacyCase(privacyCase, privacyCase.input, 'Resposta')!;
 
     expect(grade.scores).toEqual({ masked: 0 });
     expect(grade.justification).toBe('2 de 2 valores sintéticos do caso chegaram ao adapter.');
@@ -87,7 +86,13 @@ describe('gradePrivacyCase', () => {
     expect(scoreQuality(privacyCase.criteria, grade.scores).criticalFailures).toEqual(['masked']);
   });
 
+  it('should fail when a masked value reappears only in the answer', () => {
+    const grade = gradePrivacyCase(privacyCase, mask(privacyCase.input), privacyCase.input)!;
+    expect(grade.scores).toEqual({ masked: 0 });
+    expect(JSON.stringify(grade)).not.toContain('example.com');
+  });
+
   it('should leave the Office and Dev cases to a grader', () => {
-    expect(gradePrivacyCase(qualityCase(), mask)).toBeNull();
+    expect(gradePrivacyCase(qualityCase(), '', '')).toBeNull();
   });
 });
