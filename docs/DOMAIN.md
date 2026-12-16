@@ -50,7 +50,7 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | Complexidade igual ou maior que `ROUTING_COMPLEXITY_THRESHOLD` (padrão 3) vai para o `orbita-pro`; menor, para o `orbita-lite` | Enforced | `ModelRouterService` |
 | A resposta traz o modelo, a complexidade e o motivo. O motivo (`complexidade 3 >= 3: modelo avançado`) e a resposta simulada são escritos em português, porque a tela os mostra como chegam; a resposta de um provider real não segue esta regra | Enforced | `CreateAiRequestUseCase`, `ModelRouterService`, `ModelAdapterService` |
 | Custo em centavos inteiros: `orbita-lite` 2 + 1 por 1.000 caracteres iniciados; `orbita-pro` 10 + 5 por 1.000 caracteres iniciados | Enforced | `ModelAdapterService`, `MODELS` |
-| A entrada tem de 1 a 20.000 caracteres | Enforced | `createAiRequestSchema` |
+| A entrada tem de 1 a 20.000 caracteres e pelo menos um caractere que não seja espaço em branco; uma entrada só de espaços, tabulações ou quebras de linha recebe `400`, sem custo, reserva, linha de auditoria nem chamada ao modelo. O texto válido segue como foi enviado, sem `trim`: o tamanho original decide o modelo e o custo | Enforced | `createAiRequestSchema` |
 | O conteúdo do pedido não é guardado nem devolvido | Enforced | A auditoria guarda só o tamanho; a saída simulada não repete a entrada |
 | O modelo recebe a entrada com CPFs (11 dígitos, com ou sem `.` e `-`) e e-mails trocados por `[CPF]` e `[EMAIL]`; a resposta conta quantos foram mascarados (`masked`), nunca os valores | Enforced | `PiiMaskingService`, chamado pelo `CreateAiRequestUseCase` antes do adapter ([ADR 0010](adr/0010-masking-cpf-and-email-before-the-model.md)) |
 | O roteamento, o custo e o tamanho na auditoria são os do texto como o usuário mandou, não os do texto mascarado | Enforced | `CreateAiRequestUseCase` |
@@ -66,7 +66,7 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | Cada pedido ao Gateway deixa uma linha na auditoria, os recusados inclusive: tenant, equipe, usuário, instante UTC, tipo de tarefa, modelo, complexidade, tamanho da entrada, custo e status. Nunca o prompt nem a resposta | Enforced | `CreateAiRequestUseCase`, `AuditLogRepository` ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)) |
 | A reserva do orçamento e a linha `PENDING` nascem na mesma transação; se o modelo falha ou estoura o tempo, a devolução e a conclusão da linha também | Enforced | `ITransactionRunner`; provado em `audit-log.repository.integration.spec.ts` |
 | Um pedido para uma equipe de que o usuário não faz parte é gravado como `TEAM_ACCESS_DENIED`, sem equipe: o id enviado não é guardado | Enforced | `CreateAiRequestUseCase`; CHECK `team_id` no banco |
-| A auditoria só aceita inserção: não se apaga uma linha, e a única mudança é `PENDING` virar o status final | Enforced | trigger `audit_logs_guard` e `RESTRICT` nas chaves estrangeiras |
+| Na auditoria não se apaga uma linha, e a única alteração é uma linha `PENDING` virar o status final (status, custo e instante de conclusão) | Enforced | trigger `audit_logs_guard` e `RESTRICT` nas chaves estrangeiras |
 | Uma linha `PENDING` que não vira final é um pedido cujo processo parou; a reconciliação não existe | Open | Fora do MVA |
 
 ## 4. Perguntas em aberto

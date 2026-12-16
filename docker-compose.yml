@@ -3,11 +3,11 @@
 # The credentials match .env.example (user / password / orbita_gateway_api), so the default DATABASE_URL works.
 # They are for a throwaway local database only; the port is bound to 127.0.0.1, so it is not reachable
 # from the network. If port 5432 is already taken on your machine, set DB_PORT in .env and use the same
-# port in DATABASE_URL and SHADOW_DATABASE_URL.
+# port in DATABASE_URL, SHADOW_DATABASE_URL and TEST_DATABASE_URL. There is no fixed container name, so two
+# clones of this repository do not collide: the name comes from the folder of each one.
 services:
   db:
     image: postgres:17
-    container_name: orbita-gateway-api-db
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password

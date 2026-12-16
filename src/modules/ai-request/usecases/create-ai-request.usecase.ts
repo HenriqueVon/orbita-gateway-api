@@ -85,7 +85,7 @@ export class CreateAiRequestUseCase {
     });
 
     if (!started) {
-      throw new TooManyRequestsError(secondsUntilNextMonthUtc(now), 'The monthly budget of the team is exhausted', 'BUDGET_EXCEEDED');
+      throw new TooManyRequestsError(secondsUntilNextMonthUtc(now), 'The remaining budget of the team is not enough for this request', 'BUDGET_EXCEEDED');
     }
 
     // Step 2: call the model with the masked input, then complete the row

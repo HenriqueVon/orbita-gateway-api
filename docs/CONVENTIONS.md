@@ -82,7 +82,7 @@ O código é lido muito mais vezes do que é escrito. Otimize para a próxima pe
 | MUST | Tipos de DTO | `Create<Module>Dto`, `Update<Module>Dto` | `CreatePaymentMethodDto` |
 | MUST | Métodos do controller | `create`, `list`, `getById`, `update`, `delete` | `controllerAdapter(ExampleController, 'getById')` |
 | MUST | Tabelas e colunas | snake_case: tabelas no plural via `@@map`, colunas com mais de uma palavra via `@map` | `@@map("payment_methods")`, `@map("created_at")` |
-| SHOULD | Diretório do módulo | `src/modules/<m>/`; agrupe módulos relacionados em uma pasta (`src/modules/<group>/<m>/`) só quando houver vários | `src/modules/example/` |
+| SHOULD | Diretório do módulo | `src/modules/<m>/`; agrupe módulos relacionados em uma pasta (`src/modules/<group>/<m>/`) só quando houver vários | `src/modules/audit/` |
 | SHOULD | Variáveis de router | `const router = Router()` + `export default router`; importado em `routes.ts` como `<module>Route` | `exampleRoute` |
 | SHOULD | Campos injetados | `private readonly <operation><Module>UseCase`, `private readonly <module>Repository` | `private readonly exampleRepository` |
 | SHOULD | Models e enums do Prisma | models em PascalCase no singular; enums em PascalCase com valores em UPPER_CASE | `enum Status { ACTIVE INACTIVE }` |

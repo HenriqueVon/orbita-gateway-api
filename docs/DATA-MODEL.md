@@ -178,7 +178,7 @@ Constraints and indexes:
 
 ### `AuditLog` (`audit_logs`)
 
-Uma linha por pedido ao Gateway: quem pediu, para qual equipe, quando, qual modelo, o custo e o resultado, nunca o prompt nem a resposta. Só aceita inserção ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)).
+Uma linha por pedido ao Gateway: quem pediu, para qual equipe, quando, qual modelo, o custo e o resultado, nunca o prompt nem a resposta. Nenhuma linha é apagada, e a única alteração aceita é a conclusão de uma linha `PENDING` (status, custo e instante de conclusão); as recusas já nascem finais ([ADR 0009](adr/0009-audit-trail-written-in-two-steps.md)).
 
 | Field | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- | --- |

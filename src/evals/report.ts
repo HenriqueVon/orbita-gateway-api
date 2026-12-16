@@ -36,7 +36,7 @@ export function renderReport(input: ReportInput): string {
   lines.push('# Resultado dos evals', '');
   lines.push(`Execução de ${input.date}. Adapters **simulados**: nenhum modelo real foi chamado e os custos são centavos fictícios.`);
   lines.push(`Dataset de roteamento v${input.routingVersion}, dataset de qualidade v${input.qualityVersion}, limiar de complexidade ${input.threshold}.`, '');
-  lines.push('Este relatório separa o que foi medido do que não foi. O eval de roteamento mede a decisão que o Gateway toma, e é determinístico. O eval de qualidade não mede nada hoje, e o motivo está abaixo. Nenhuma nota foi inventada.', '');
+  lines.push('Este relatório separa o que foi medido do que não foi. O eval de roteamento mede a decisão que o Gateway toma, e é determinístico. O eval de qualidade pontua só os casos de privacidade, que conferem o que chega ao modelo; os casos de Office e Dev ficam sem nota semântica, e o motivo está abaixo. Nenhuma nota foi inventada.', '');
 
   lines.push('## Roteamento', '');
   lines.push('Cada caso passou pelo roteador real. O rótulo é o modelo que o julgamento de produto considera adequado ao pedido, e foi aprovado antes da execução. O roteador decide só pelo tipo de tarefa e pelo tamanho do texto, nunca pelo conteúdo.', '');
@@ -69,7 +69,7 @@ export function renderReport(input: ReportInput): string {
   lines.push('## Qualidade das respostas', '');
   const graded = input.quality.filter((result) => result.status === 'graded').length;
   lines.push('A rubrica (0 a 2 por critério, com falha crítica que a média não esconde) e o runner existem e têm testes.');
-  lines.push(`${graded} de ${input.quality.length} casos receberam nota. Os casos de privacidade são verificados sem pessoa: o texto que chegaria ao adapter não pode conter nenhum dos valores sintéticos listados no caso. Os de Office e Dev ficam sem nota.`, '');
+  lines.push(`${graded} de ${input.quality.length} casos receberam nota. Os casos de privacidade são verificados sem pessoa: o texto que chegaria ao adapter não pode conter nenhum dos valores sintéticos listados no caso. Os de Office e Dev ficam sem nota semântica.`, '');
   lines.push('| Caso | Fluxo | Situação | Motivo |');
   lines.push('|---|---|---|---|');
   for (const result of input.quality) {
@@ -80,7 +80,7 @@ export function renderReport(input: ReportInput): string {
     lines.push(`| ${result.case.id} | ${result.case.flow} | ${situation} | ${detail} |`);
   }
   lines.push('');
-  lines.push('Para pontuar a qualidade das respostas é preciso um provider real e alguém, ou um avaliador, para dar as notas. Com um provider autorizado, registrar provider, modelo, data, parâmetros e custo observado, sem enviar conteúdo confidencial.', '');
+  lines.push('Os casos de Office e Dev ficam sem nota porque o adapter simulado atual devolve sempre a mesma frase. Pontuá-los pede respostas que dependam da entrada, de um provider real ou de um simulador que as produza, e alguém, ou um avaliador, para dar as notas. Com um provider autorizado, registrar provider, modelo, data, parâmetros e custo observado, sem enviar conteúdo confidencial.', '');
 
   return `${lines.join('\n')}\n`;
 }
