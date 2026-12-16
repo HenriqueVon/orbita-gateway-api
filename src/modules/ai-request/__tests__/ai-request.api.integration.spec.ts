@@ -280,11 +280,81 @@ describe('AI requests API (PostgreSQL)', () => {
 
       expect(answers.map((res) => res.body.budget.warning)).toEqual([false, false, false, true]);
       expect(blocked.status).toBe(429);
-      expect(blocked.body).toEqual({ message: 'The monthly budget of the team is exhausted', code: 'BUDGET_EXCEEDED' });
+      expect(blocked.body).toEqual({ message: 'The remaining budget of the team is not enough for this request', code: 'BUDGET_EXCEEDED' });
       expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
       expect(await usedCents(ids.teamA)).toBe(60);
       // A cheaper request still fits in what is left
       expect((await send(ana, { teamId: ids.teamA, taskType: 'classify', input: 'x' })).status).toBe(200);
+    });
+
+    describe('a request that costs more than what is left', () => {
+      // 1,001 characters of review-code: advanced model, 10 + 2 x 5 = 20 cents
+      const COSTS_20 = 'x'.repeat(1001);
+      const costs20 = { teamId: '', taskType: 'review-code', input: COSTS_20 };
+      const costs3 = { teamId: '', taskType: 'classify', input: 'x' };
+
+      // Limit 60 cents, 49 already used this UTC month: 11 cents left
+      async function useCents(teamId: string, limitCents: number, used: number) {
+        await setLimit(teamId, limitCents);
+        const now = new Date();
+        await prisma.teamBudgetUsage.create({ data: { teamId, periodStart: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), usedCents: used } });
+      }
+
+      const lastRow = async (teamId: string) =>
+        prisma.auditLog.findFirstOrThrow({ where: { teamId }, orderBy: { createdAt: 'desc' } });
+
+      it('should refuse 20 cents with 11 left, keep the 49 used, and then accept 3 cents', async () => {
+        await useCents(ids.teamA, 60, 49);
+
+        const refused = await send(ana, { ...costs20, teamId: ids.teamA });
+
+        expect(refused.status).toBe(429);
+        expect(refused.body.code).toBe('BUDGET_EXCEEDED');
+        expect(await usedCents(ids.teamA)).toBe(49);
+        expect(await lastRow(ids.teamA)).toMatchObject({ status: 'BUDGET_EXCEEDED', costCents: 0 });
+
+        const accepted = await send(ana, { ...costs3, teamId: ids.teamA });
+
+        expect(accepted.status).toBe(200);
+        expect(accepted.body.budget).toEqual({ limitCents: 60, usedCents: 52, remainingCents: 8, warning: true });
+        expect(await usedCents(ids.teamA)).toBe(52);
+      });
+
+      it('should accept a request that costs exactly what is left, and refuse the next one with nothing left', async () => {
+        await useCents(ids.teamA, 60, 57);
+
+        const exact = await send(ana, { ...costs3, teamId: ids.teamA });
+
+        expect(exact.status).toBe(200);
+        expect(exact.body.budget).toEqual({ limitCents: 60, usedCents: 60, remainingCents: 0, warning: true });
+
+        const next = await send(ana, { ...costs3, teamId: ids.teamA });
+
+        expect(next.status).toBe(429);
+        expect(next.body.code).toBe('BUDGET_EXCEEDED');
+        expect(await usedCents(ids.teamA)).toBe(60);
+        expect(await lastRow(ids.teamA)).toMatchObject({ status: 'BUDGET_EXCEEDED', costCents: 0 });
+      });
+
+      it('should refuse even the cheapest request when the budget is used up, charging nothing', async () => {
+        await useCents(ids.teamA, 60, 60);
+
+        const res = await send(ana, { ...costs3, teamId: ids.teamA });
+
+        expect(res.status).toBe(429);
+        expect(await usedCents(ids.teamA)).toBe(60);
+      });
+
+      it('should warn from 80% of the limit and not before', async () => {
+        // 80% of 60 is 48: 44 + 3 = 47 is below it, 47 + 3 = 50 is above it
+        await useCents(ids.teamA, 60, 44);
+
+        const below = await send(ana, { ...costs3, teamId: ids.teamA });
+        const above = await send(ana, { ...costs3, teamId: ids.teamA });
+
+        expect(below.body.budget).toMatchObject({ usedCents: 47, warning: false });
+        expect(above.body.budget).toMatchObject({ usedCents: 50, warning: true });
+      });
     });
 
     it('should refuse the requests of a team without a budget', async () => {
@@ -375,5 +445,36 @@ describe('AI requests API (PostgreSQL)', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.issues.map((issue: { path: string }) => issue.path)).toEqual(paths);
+  });
+
+  describe('an input made only of whitespace', () => {
+    it.each([
+      ['spaces', '   '],
+      ['tabs', '\t\t'],
+      ['line breaks', '\n\n'],
+      ['a mix', ' \t\n \r\n '],
+    ])('should answer 400 for %s, without charging, reserving, auditing or calling the model', async (_label, input) => {
+      const get = vi.fn();
+      container.register(ModelAdapterService, { useValue: { get } as unknown as ModelAdapterService });
+
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'summarize', input });
+
+      expect(res.status).toBe(400);
+      expect(res.body.issues).toEqual([expect.objectContaining({ path: 'input', code: 'custom' })]);
+      expect(get).not.toHaveBeenCalled();
+      expect(await prisma.teamBudgetUsage.count()).toBe(0);
+      expect(await prisma.auditLog.count()).toBe(0);
+    });
+
+    it('should accept indented code and charge it by its original length', async () => {
+      const code = `\n    ${'x'.repeat(1000)}\n`;
+
+      const res = await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: code });
+
+      expect(res.status).toBe(200);
+      // 1,006 characters: 2 started thousands, advanced model, 10 + 2 x 5
+      expect(res.body).toMatchObject({ model: 'orbita-pro', costCents: 20 });
+      expect(await prisma.auditLog.findFirstOrThrow()).toMatchObject({ inputLength: code.length });
+    });
   });
 });
