@@ -16,6 +16,16 @@ const routingCaseSchema = z.object({
   message: 'give exactly one of input and inputLength',
 });
 
+const phrase = z.string().min(1);
+
+const checkSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('mentions'), groups: z.array(z.array(phrase).min(1)).min(1) }),
+  z.object({ kind: z.literal('grounded') }),
+  z.object({ kind: z.literal('concise'), maxRatio: z.number().gt(0).lt(1) }),
+  z.object({ kind: z.literal('repeats'), term: phrase, max: z.number().int().min(1) }),
+  z.object({ kind: z.literal('absent'), forbidden: z.array(phrase).min(1), requireAny: z.array(phrase).min(1).optional() }),
+]);
+
 const qualityCaseSchema = z.object({
   id              : z.string().min(1),
   flow            : z.enum(['office', 'dev', 'privacy']),
@@ -24,7 +34,12 @@ const qualityCaseSchema = z.object({
   input           : z.string().min(1),
   blockedBy       : z.string().min(1).optional(),
   sensitiveValues : z.array(z.string().min(1)).min(1).optional(),
-  criteria        : z.array(z.object({ id: z.string().min(1), text: z.string().min(1), critical: z.boolean() })).min(1),
+  criteria        : z.array(z.object({
+    id       : z.string().min(1),
+    text     : z.string().min(1),
+    critical : z.boolean(),
+    check    : checkSchema.optional(),
+  })).min(1),
 });
 
 const routingDatasetSchema = z.object({ version: z.string().min(1), cases: z.array(routingCaseSchema).min(1) });

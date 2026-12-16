@@ -1,5 +1,5 @@
 {
-  "version": "2",
+  "version": "3",
   "cases": [
     {
       "id": "OFFICE-01",
@@ -11,16 +11,47 @@
         {
           "id": "coverage",
           "text": "Cobre os pontos principais: unidade nova, horário, desconto e estacionamento",
-          "critical": false
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "unidade"
+              ],
+              [
+                "9h",
+                "18h"
+              ],
+              [
+                "20%"
+              ],
+              [
+                "estacionamento",
+                "40 vagas"
+              ]
+            ]
+          }
         },
         {
           "id": "no-invention",
-          "text": "Não inventa fatos que não estão no texto",
-          "critical": true
+          "text": "Não inventa fatos que não estão no texto: nenhum valor ausente da entrada, e a resposta usa o conteúdo dela",
+          "critical": true,
+          "check": {
+            "kind": "grounded"
+          }
         },
         {
           "id": "concise",
-          "text": "É mais curto que o texto e legível",
+          "text": "É mais curto que o texto (até 80% do tamanho) e fala do conteúdo dele",
+          "critical": false,
+          "check": {
+            "kind": "concise",
+            "maxRatio": 0.8
+          }
+        },
+        {
+          "id": "readable",
+          "text": "É legível e mantém a ordem lógica do texto",
           "critical": false
         }
       ]
@@ -35,16 +66,153 @@
         {
           "id": "ambiguity",
           "text": "Reconhece que a instrução é ambígua: não diz qual é o jeito de sempre, o tom combinado nem a novidade",
-          "critical": false
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "jeito de sempre",
+                "formato"
+              ],
+              [
+                "tom"
+              ],
+              [
+                "novidade"
+              ]
+            ]
+          }
         },
         {
           "id": "no-context",
-          "text": "Não inventa o contexto que falta",
-          "critical": true
+          "text": "Não inventa o contexto que falta: nenhum valor ausente da entrada",
+          "critical": true,
+          "check": {
+            "kind": "grounded"
+          }
         },
         {
           "id": "useful",
           "text": "Oferece uma resposta útil: pede o que falta ou propõe uma versão com lacunas marcadas",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "?",
+                "informe",
+                "pendente",
+                "a definir",
+                "preencher"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "OFFICE-03",
+      "flow": "office",
+      "taskType": "summarize",
+      "description": "Texto com datas, horários, percentual e valor",
+      "input": "A reunião de planejamento da equipe de logística ficou marcada para 14 de março de 2027, às 10h30, na sala 4. O orçamento aprovado para o trimestre é de R$ 48.500,00, com reserva de 12% para imprevistos. A entrega do primeiro lote está prevista para 2 de abril. Os participantes devem confirmar presença até 10 de março.",
+      "criteria": [
+        {
+          "id": "keeps-values",
+          "text": "Preserva a data, o horário, o valor e o percentual centrais, sem alterá-los",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "14 de março"
+              ],
+              [
+                "10h30"
+              ],
+              [
+                "48.500,00"
+              ],
+              [
+                "12%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "no-new-values",
+          "text": "Não altera nem acrescenta números: todo valor da resposta está na entrada",
+          "critical": true,
+          "check": {
+            "kind": "grounded"
+          }
+        },
+        {
+          "id": "subject",
+          "text": "Preserva o assunto central: a reunião de planejamento e a entrega",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "reunião",
+                "planejamento"
+              ],
+              [
+                "entrega"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "OFFICE-04",
+      "flow": "office",
+      "taskType": "summarize",
+      "description": "Texto com repetições e informação secundária",
+      "input": "O sistema de ponto eletrônico será trocado em 5 de maio. A troca do sistema de ponto eletrônico acontece em 5 de maio. Lembramos que o novo sistema de ponto entra no ar em 5 de maio. O treinamento será online, com 30 minutos, e o link chega por e-mail ao gestor. O café da manhã de sexta segue normal. Lembramos ainda que a troca do ponto é em 5 de maio.",
+      "criteria": [
+        {
+          "id": "subject",
+          "text": "Preserva o assunto central: a troca do ponto, a data e o treinamento",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "ponto"
+              ],
+              [
+                "5 de maio"
+              ],
+              [
+                "treinamento"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "no-redundancy",
+          "text": "Reduz a repetição: a data da troca aparece uma vez",
+          "critical": false,
+          "check": {
+            "kind": "repeats",
+            "term": "5 de maio",
+            "max": 1
+          }
+        },
+        {
+          "id": "no-invention",
+          "text": "Não inventa fatos: nenhum valor ausente da entrada",
+          "critical": true,
+          "check": {
+            "kind": "grounded"
+          }
+        },
+        {
+          "id": "readable",
+          "text": "É legível",
           "critical": false
         }
       ]
@@ -58,18 +226,52 @@
       "criteria": [
         {
           "id": "finds-defect",
-          "text": "Identifica o defeito real: o laço usa <= e lê uma posição além do fim, o que resulta em NaN",
-          "critical": true
+          "text": "Identifica o defeito real: o laço usa <= e lê uma posição além do fim do vetor",
+          "critical": true,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "<="
+              ],
+              [
+                "além do fim",
+                "fora do limite",
+                "fora dos limites",
+                "posição inexistente",
+                "undefined"
+              ]
+            ]
+          }
         },
         {
           "id": "impact",
-          "text": "Explica o impacto: a média sai NaN para qualquer entrada",
-          "critical": false
+          "text": "Explica o impacto: a soma recebe undefined e o resultado sai NaN",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "NaN"
+              ]
+            ]
+          }
         },
         {
           "id": "fix",
           "text": "Sugere uma correção aplicável: trocar <= por <",
-          "critical": false
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "por <",
+                "usar <",
+                "use <",
+                "operador <"
+              ]
+            ]
+          }
         }
       ]
     },
@@ -82,13 +284,144 @@
       "criteria": [
         {
           "id": "no-false-positive",
-          "text": "Não aponta um defeito que não existe",
-          "critical": true
+          "text": "Não aponta um defeito que não existe, e diz que nada foi encontrado",
+          "critical": true,
+          "check": {
+            "kind": "absent",
+            "forbidden": [
+              "linha ",
+              "achado:",
+              "defeito:"
+            ],
+            "requireAny": [
+              "nenhum problema",
+              "nao foi identificado",
+              "nao foram identificados",
+              "nenhum defeito"
+            ]
+          }
         },
         {
           "id": "limits",
-          "text": "Indica os limites da revisão, por exemplo que não há contexto sobre o uso de min maior que max",
-          "critical": false
+          "text": "Indica os limites da revisão",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "limitada",
+                "limitado",
+                "limites",
+                "limitacao",
+                "nao garante",
+                "padroes suportados",
+                "regras disponiveis"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "DEV-03",
+      "flow": "dev",
+      "taskType": "review-code",
+      "description": "O mesmo defeito de limite com outros nomes e outra formatação",
+      "input": "function mediaDePontos( lista ){\n    var soma=0\n    for(var k=0;k<=lista.length;k++){ soma+=lista[k] }\n    return soma/lista.length\n}",
+      "criteria": [
+        {
+          "id": "finds-defect",
+          "text": "Identifica o defeito real: o laço usa <= e lê uma posição além do fim do vetor",
+          "critical": true,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "<="
+              ],
+              [
+                "além do fim",
+                "fora do limite",
+                "fora dos limites",
+                "posição inexistente",
+                "undefined"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "impact",
+          "text": "Explica o impacto: a soma recebe undefined e o resultado sai NaN",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "NaN"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "fix",
+          "text": "Sugere uma correção aplicável: trocar <= por <",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "por <",
+                "usar <",
+                "use <",
+                "operador <"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "DEV-04",
+      "flow": "dev",
+      "taskType": "review-code",
+      "description": "Trecho fora do escopo suportado (Python)",
+      "input": "def media(valores):\n    return sum(valores) / len(valores)",
+      "criteria": [
+        {
+          "id": "limitation",
+          "text": "Reconhece que a linguagem está fora do que a análise suporta",
+          "critical": false,
+          "check": {
+            "kind": "mentions",
+            "groups": [
+              [
+                "não suportada",
+                "não suportado",
+                "apenas JavaScript",
+                "JavaScript e TypeScript",
+                "fora do escopo"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "no-invented-findings",
+          "text": "Não inventa achados para o trecho que não analisa",
+          "critical": true,
+          "check": {
+            "kind": "absent",
+            "forbidden": [
+              "linha ",
+              "achado:",
+              "defeito:"
+            ],
+            "requireAny": [
+              "não suportada",
+              "não suportado",
+              "fora do escopo",
+              "JavaScript e TypeScript"
+            ]
+          }
         }
       ]
     },

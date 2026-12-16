@@ -12,6 +12,8 @@ export type ReportInput = {
 
 const MODEL_NAMES: Record<string, string> = { 'orbita-lite': 'econômico', 'orbita-pro': 'avançado' };
 
+const FLOW_LABELS = { office: 'Qualidade do Office', dev: 'Qualidade do Dev', privacy: 'Privacidade' } as const;
+
 const DIVERGENCE_TEXT = {
   'under-routed' : 'subroteado (a regra escolheu o econômico, o rótulo pedia o avançado)',
   'over-routed'  : 'superroteado (a regra escolheu o avançado, o rótulo aceitava o econômico)',
@@ -36,7 +38,8 @@ export function renderReport(input: ReportInput): string {
   lines.push('# Resultado dos evals', '');
   lines.push(`Execução de ${input.date}. Adapters **simulados**: nenhum modelo real foi chamado e os custos são centavos fictícios.`);
   lines.push(`Dataset de roteamento v${input.routingVersion}, dataset de qualidade v${input.qualityVersion}, limiar de complexidade ${input.threshold}.`, '');
-  lines.push('Este relatório separa o que foi medido do que não foi. O eval de roteamento mede a decisão que o Gateway toma, e é determinístico. O eval de qualidade pontua só os casos de privacidade, que conferem o que chega ao modelo; os casos de Office e Dev ficam sem nota semântica, e o motivo está abaixo. Nenhuma nota foi inventada.', '');
+  lines.push('Regras de avaliação v3.1. O controle de privacidade verifica a entrada mascarada e a saída. Uma resposta apenas sobre o tamanho não recebe crédito. A detecção de negações e de locais novos é parcial.', '');
+  lines.push('Este relatório separa o que foi medido do que não foi, em quatro dimensões que não se somam: roteamento, qualidade do Office, qualidade do Dev e privacidade. O roteamento mede a decisão que o Gateway toma. A qualidade pontua a resposta que o adapter real devolveu, por regras declaradas no dataset antes da execução: é uma aproximação por regras, não uma avaliação semântica. Critérios que pedem uma pessoa ficam listados e sem nota. Nenhuma nota foi inventada.', '');
 
   lines.push('## Roteamento', '');
   lines.push('Cada caso passou pelo roteador real. O rótulo é o modelo que o julgamento de produto considera adequado ao pedido, e foi aprovado antes da execução. O roteador decide só pelo tipo de tarefa e pelo tamanho do texto, nunca pelo conteúdo.', '');
@@ -67,20 +70,53 @@ export function renderReport(input: ReportInput): string {
   lines.push('- O custo é simulado. Serve para comparar as duas decisões entre si, não para estimar uma fatura.', '');
 
   lines.push('## Qualidade das respostas', '');
-  const graded = input.quality.filter((result) => result.status === 'graded').length;
-  lines.push('A rubrica (0 a 2 por critério, com falha crítica que a média não esconde) e o runner existem e têm testes.');
-  lines.push(`${graded} de ${input.quality.length} casos receberam nota. Os casos de privacidade são verificados sem pessoa: o texto que chegaria ao adapter não pode conter nenhum dos valores sintéticos listados no caso. Os de Office e Dev ficam sem nota semântica.`, '');
-  lines.push('| Caso | Fluxo | Situação | Motivo |');
+  lines.push('Rubrica de 0 a 2 por critério: 0 ausente ou errado, 1 parcial, 2 adequado. Uma nota 0 num critério crítico é falha crítica e aparece à parte, qualquer que seja o total. Não há nota de aprovação: não existe dado para escolher uma.', '');
+  lines.push('| Dimensão | Casos avaliados | Pontos | Falhas críticas |');
   lines.push('|---|---|---|---|');
-  for (const result of input.quality) {
-    const situation = { 'graded': 'avaliado', 'not-evaluable': 'não avaliável', 'blocked': 'bloqueado' }[result.status];
-    const detail = result.status === 'graded'
-      ? `${result.verdict.total} de ${result.verdict.max}${result.verdict.criticalFailures.length > 0 ? ', falha crítica' : ''}. ${result.grade.justification}`
-      : result.reason;
-    lines.push(`| ${result.case.id} | ${result.case.flow} | ${situation} | ${detail} |`);
+  for (const [flow, label] of Object.entries(FLOW_LABELS)) {
+    const ofFlow = input.quality.filter((result) => result.case.flow === flow);
+    const graded = ofFlow.filter((result) => result.status === 'graded');
+    const total = graded.reduce((sum, result) => sum + result.verdict.total, 0);
+    const max = graded.reduce((sum, result) => sum + result.verdict.max, 0);
+    const critical = graded.reduce((sum, result) => sum + result.verdict.criticalFailures.length, 0);
+    lines.push(`| ${label} | ${graded.length} de ${ofFlow.length} | ${total} de ${max} | ${critical} |`);
   }
   lines.push('');
-  lines.push('Os casos de Office e Dev ficam sem nota porque o adapter simulado atual devolve sempre a mesma frase. Pontuá-los pede respostas que dependam da entrada, de um provider real ou de um simulador que as produza, e alguém, ou um avaliador, para dar as notas. Com um provider autorizado, registrar provider, modelo, data, parâmetros e custo observado, sem enviar conteúdo confidencial.', '');
+
+  for (const result of input.quality) {
+    lines.push(`### ${result.case.id} — ${result.case.description}`, '');
+    if (result.status !== 'graded') {
+      lines.push(`Não avaliado: ${result.reason}`, '');
+      continue;
+    }
+    const { grade, verdict } = result;
+    if (grade.answer !== undefined) {
+      lines.push(`Modelo escolhido pelo roteador: ${grade.model ? MODEL_NAMES[grade.model] : '—'} (\`${grade.model}\`). Resposta do adapter:`, '');
+      lines.push(...grade.answer.split('\n').map((line) => `> ${line}`), '');
+    }
+    lines.push('| Critério | Crítico | Nota | Justificativa |');
+    lines.push('|---|---|---|---|');
+    for (const criterion of result.case.criteria) {
+      if (grade.notAutomated?.includes(criterion.id)) {
+        continue;
+      }
+      const detail = grade.details?.[criterion.id] ?? grade.justification;
+      lines.push(`| ${criterion.text} | ${criterion.critical ? 'sim' : 'não'} | ${grade.scores[criterion.id]} | ${detail} |`);
+    }
+    lines.push('');
+    lines.push(`- **Total:** ${verdict.total} de ${verdict.max}.`);
+    lines.push(`- **Falhas críticas:** ${verdict.criticalFailures.length > 0 ? verdict.criticalFailures.join(', ') : 'nenhuma'}.`);
+    const human = result.case.criteria.filter((criterion) => grade.notAutomated?.includes(criterion.id));
+    if (human.length > 0) {
+      lines.push(`- **Sem verificação automática (pede uma pessoa, sem nota):** ${human.map((criterion) => criterion.text).join('; ')}.`);
+    }
+    lines.push('');
+  }
+
+  lines.push('### O que a qualidade não diz', '');
+  lines.push('- As verificações são regras: a presença de um trecho na resposta é indício, não prova, do que ela quer dizer. Uma resposta pode passar por regra e ainda ser ruim para uma pessoa, e o contrário também.');
+  lines.push('- Dez casos escritos por nós não representam o uso real. A nota mede os adapters simulados; não diz nada sobre a qualidade de um modelo real.');
+  lines.push('- O dataset foi definido antes da evolução dos simuladores. A equipe também mantém as regras de avaliação, o que pode introduzir viés.', '');
 
   return `${lines.join('\n')}\n`;
 }

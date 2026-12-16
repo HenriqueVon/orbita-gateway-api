@@ -8,7 +8,7 @@ const createAiRequestInput = openApiRegistry.register('CreateAiRequestInput', cr
 const createExample = {
   teamId   : 'cm1234567890teamabcdefgh',
   taskType : 'summarize',
-  input    : 'Replace with the text to summarize.',
+  input    : 'A equipe inicia o piloto em março. O grupo já recebeu o plano completo.',
 };
 
 openApiRegistry.registerPath({
@@ -43,7 +43,7 @@ openApiRegistry.registerPath({
             complexity : 1,
             reason     : 'complexidade 1 < 3: modelo econômico',
             costCents  : 3,
-            output     : '[orbita-lite] Resposta simulada para uma tarefa de resumo com 36 caracteres.',
+            output     : 'A equipe inicia o piloto em março.',
             masked     : { cpf: 0, email: 0 },
             budget     : { limitCents: 500, usedCents: 403, remainingCents: 97, warning: true },
           },

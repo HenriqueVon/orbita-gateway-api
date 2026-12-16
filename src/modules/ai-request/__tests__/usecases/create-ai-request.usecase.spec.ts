@@ -67,7 +67,7 @@ describe('CreateAiRequestUseCase', () => {
       complexity : 3,
       reason     : 'complexidade 3 >= 3: modelo avançado',
       costCents  : 20,
-      output     : '[orbita-pro] Resposta simulada para uma tarefa de revisão de código com 1500 caracteres.',
+      output     : expect.stringContaining('Análise limitada'),
       masked     : { cpf: 0, email: 0 },
       budget     : { limitCents: 500, usedCents: 120, remainingCents: 380, warning: false },
     });

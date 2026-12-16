@@ -51,7 +51,7 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | A resposta traz o modelo, a complexidade e o motivo. O motivo (`complexidade 3 >= 3: modelo avançado`) e a resposta simulada são escritos em português, porque a tela os mostra como chegam; a resposta de um provider real não segue esta regra | Enforced | `CreateAiRequestUseCase`, `ModelRouterService`, `ModelAdapterService` |
 | Custo em centavos inteiros: `orbita-lite` 2 + 1 por 1.000 caracteres iniciados; `orbita-pro` 10 + 5 por 1.000 caracteres iniciados | Enforced | `ModelAdapterService`, `MODELS` |
 | A entrada tem de 1 a 20.000 caracteres e pelo menos um caractere que não seja espaço em branco; uma entrada só de espaços, tabulações ou quebras de linha recebe `400`, sem custo, reserva, linha de auditoria nem chamada ao modelo. O texto válido segue como foi enviado, sem `trim`: o tamanho original decide o modelo e o custo | Enforced | `createAiRequestSchema` |
-| O conteúdo do pedido não é guardado nem devolvido | Enforced | A auditoria guarda só o tamanho; a saída simulada não repete a entrada |
+| A auditoria não armazena entrada nem saída | Enforced | O Office pode devolver trechos já mascarados ao solicitante. A trilha guarda metadados, incluindo o tamanho da entrada original. |
 | O modelo recebe a entrada com CPFs (11 dígitos, com ou sem `.` e `-`) e e-mails trocados por `[CPF]` e `[EMAIL]`; a resposta conta quantos foram mascarados (`masked`), nunca os valores | Enforced | `PiiMaskingService`, chamado pelo `CreateAiRequestUseCase` antes do adapter ([ADR 0010](adr/0010-masking-cpf-and-email-before-the-model.md)) |
 | O roteamento, o custo e o tamanho na auditoria são os do texto como o usuário mandou, não os do texto mascarado | Enforced | `CreateAiRequestUseCase` |
 | A máscara não é anonimização: e-mail por extenso, CPF separado por espaços, nomes, telefones, RG e endereços passam | Open | Limite documentado no ADR 0010 |
@@ -68,6 +68,19 @@ Um pedido leva uma equipe, um tipo de tarefa e um texto de entrada. Os dois mode
 | Um pedido para uma equipe de que o usuário não faz parte é gravado como `TEAM_ACCESS_DENIED`, sem equipe: o id enviado não é guardado | Enforced | `CreateAiRequestUseCase`; CHECK `team_id` no banco |
 | Na auditoria não se apaga uma linha, e a única alteração é uma linha `PENDING` virar o status final (status, custo e instante de conclusão) | Enforced | trigger `audit_logs_guard` e `RESTRICT` nas chaves estrangeiras |
 | Uma linha `PENDING` que não vira final é um pedido cujo processo parou; a reconciliação não existe | Open | Fora do MVA |
+
+## Simuladores de Office e Dev
+
+O contrato `ModelAdapter` recebe a tarefa e o texto depois da máscara. O preço usa o tamanho original. Os dois modelos usam as mesmas regras de negócio.
+
+- **Resumo.** O segmentador `Intl.Segmenter` para português separa frases. A seleção considera posição, termos recorrentes, quantidades e valores financeiros, reduz repetições e mantém a ordem original. O limite é de 80% do texto, com até três frases e 540 caracteres no Lite, cinco e 950 no Pro. Se nenhuma frase completa couber, o usuário recebe orientação para ampliar o trecho.
+- **Redação.** O simulador organiza a mensagem com saudação e espaço para assinatura. Padrões de pedido vago geram perguntas sobre informações ausentes. O corpo do rascunho tem limite de 1.400 caracteres.
+- **Classificação.** O primeiro indicador reconhecido em português define a categoria na ordem reclamação, dúvida, solicitação e comunicado. A ausência de indicadores produz “Inconclusivo”. O resultado informa o termo que motivou a escolha.
+- **Revisão.** O parser do TypeScript lê uma árvore sintática em memória, sem executar o trecho ou resolver módulos. As regras procuram laços crescentes com `<=` e leitura indexada da mesma coleção, leitura de `lista[lista.length]` e divisão pelo tamanho sem uma das guardas conhecidas. As verificações operam em nomes simples, mostram até seis achados e não analisam fluxo completo, tipos ou aliases. Comentários e literais não são tratados como instruções. Há risco de omissões e falsos positivos. O Pro inclui orientações adicionais. Uma falha de sintaxe ou trecho incompleto gera um aviso de escopo.
+
+O TypeScript passou de dependência de desenvolvimento a dependência de execução, na mesma versão. O módulo da revisão é carregado sob demanda. Esse recurso aumenta o pacote da função. A resposta é texto simples e pode conter trechos mascarados do usuário. A máscara é limitada a formatos conhecidos de CPF e e-mail.
+
+Para conectar um provedor no futuro, implementar `ModelAdapter` e adaptar a estimativa, liquidação e reconciliação de custo antes de habilitar chamadas externas. Repetir os evals e registrar a versão do modelo e os parâmetros da execução.
 
 ## 4. Perguntas em aberto
 

@@ -104,6 +104,19 @@ describe('AI requests API (PostgreSQL)', () => {
     });
   });
 
+  it('should return real simulated results using only masked text and charge both calls once', async () => {
+    const input = 'Cliente teste@example.com confirmou a visita às 15h. O gestor anotou. A equipe recebeu o aviso.';
+    const summary = await send(ana, { teamId: ids.teamA, taskType: 'summarize', input });
+    expect(summary.body.output).toContain('[EMAIL]');
+    expect(summary.body.output).not.toContain('teste@example.com');
+    const review = await send(ana, { teamId: ids.teamA, taskType: 'review-code', input: 'const last = orders[orders.length];' });
+    expect(review.body.output).toContain('.at(-1)');
+    expect(await usedCents(ids.teamA)).toBe(6);
+    const rows = await prisma.auditLog.findMany({ where: { teamId: ids.teamA } });
+    expect(rows).toHaveLength(2);
+    expect(JSON.stringify(rows)).not.toMatch(/orders|visita|example.com/);
+  });
+
   describe('audit trail', () => {
     const trail = (teamId: string) => prisma.auditLog.findMany({ where: { teamId }, orderBy: { createdAt: 'asc' } });
 
