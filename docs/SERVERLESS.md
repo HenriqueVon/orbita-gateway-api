@@ -14,7 +14,7 @@ Um cold start acontece quando uma requisição precisa de um container que ainda
 
 | Fator | No template |
 |---|---|
-| Tamanho do bundle | O esbuild empacota e faz tree-shaking do código; o documento OpenAPI, o Swagger UI e os testes não estão no Lambda. Mantenha poucas dependências e confira o tamanho do pacote depois de adicionar uma. |
+| Tamanho do bundle | O esbuild empacota e faz tree-shaking do código; o documento OpenAPI, o Swagger UI e os testes não estão no Lambda. Mantenha poucas dependências e confira o tamanho do pacote depois de adicionar uma. Um pacote com binário nativo (`.node`), como o `@node-rs/argon2`, não pode entrar no bundle: ele vai em `custom.esbuild.external` e segue no `node_modules` do zip ([DEVELOPMENT.md, armadilha 30](DEVELOPMENT.md#14-armadilhas-comuns)). |
 | Trabalho feito no carregamento | O client do Prisma e o pool são criados no carregamento, mas nenhuma conexão é aberta até a primeira query. Evite I/O no nível superior de um módulo. |
 | Memória | O Lambda dá CPU em proporção à memória, então mais memória encurta o carregamento e as requisições. O template começa com 256 MB; meça antes de mudar. |
 

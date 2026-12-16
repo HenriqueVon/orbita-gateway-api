@@ -72,8 +72,13 @@ custom:
     bundle: true
     exclude:
       - "@aws-sdk/*"
+    # A package with a native binary (.node) cannot be bundled: esbuild has no loader for it. List it here so
+    # it stays out of the bundle and travels in the zip's node_modules, where it loads the binary of the
+    # platform that ran `npm ci`. The Lambda is x86_64 (no `architecture` set), so the build must run on
+    # Linux x64, which the GitHub runners do.
     external:
       - aws-sdk
+      - "@node-rs/argon2"
     minify: false
     sourcemap: true
     target: node24

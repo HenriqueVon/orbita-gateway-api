@@ -261,7 +261,7 @@ O workflow `.github/workflows/deploy.yml` roda em pull requests e em pushes para
 
 | Job | Quando | O que faz |
 |---|---|---|
-| `validate` | sempre | `npm ci`, `prisma generate`, lint, checagem de tipos, `npm run test:run` |
+| `validate` | sempre | `npm ci`, `prisma generate`, lint, checagem de tipos, `npm run test:run`, empacotamento da Lambda (`serverless package`, sem deploy) |
 | `integration` | sempre | `npm run test:integration` contra um service container de PostgreSQL |
 | `migrate-dev` → `deploy-dev` | push para `develop`, depois de `validate` e `integration` | `prisma migrate deploy`, depois `serverless deploy --stage dev` |
 | `migrate-prod` → `deploy-prod` | push para `main`, depois de `validate` e `integration` | o mesmo para `--stage prod` |
@@ -341,6 +341,7 @@ Uma migration ou um deploy que chega ao `prd` por um merge acidental é difícil
 27. **Um schema Zod com `.pipe()` perde o formato no OpenAPI.** O `z.string().trim().toLowerCase().pipe(z.email())` normaliza antes de validar, mas o documento gerado mostra só `type: string`, sem `format` nem `maxLength`. Declare-os com `.openapi({ type: 'string', format: 'email', maxLength: 254 })`, como em `login.schema.ts`. Normalize antes do `z.email()`: sem isso, um e-mail com maiúsculas ou espaços recebe 400 em vez de ser aceito.
 28. **Uma chave estrangeira composta com uma coluna nula não é conferida.** O PostgreSQL usa `MATCH SIMPLE`: se qualquer coluna da chave é nula, a linha passa sem checar nada. O `AuditLog` usa isso de propósito (`team_id` nulo no acesso negado, com a FK `(team_id, tenant_id)` conferindo o resto), mas só porque um CHECK `(team_id IS NULL) = (status = 'TEAM_ACCESS_DENIED')` fecha o buraco. Sem um CHECK assim, uma coluna opcional numa FK composta deixa o isolamento entre tenants sem garantia.
 29. **Um script que importa `@config/env` precisa definir as variáveis antes do import.** O `env.ts` valida as variáveis quando é carregado, e um `import` estático é içado para antes de qualquer linha do arquivo, então um `process.env.X ??= ...` escrito antes dele chega tarde e o script para com "Invalid environment variables". Defina os valores e carregue o que depende do `env` com `await import()` dentro de uma função `main`, como o `src/evals/run.ts` faz para rodar sem `.env`. Os valores definidos só satisfazem a validação: nada se conecta a eles.
+30. **Um módulo com binário nativo quebra o bundle, não os testes.** O `@node-rs/argon2` carrega um binário `.node` por plataforma, e o esbuild não tem loader para esse tipo de arquivo: o `serverless package` falha com "No loader is configured for ".node" files" enquanto lint, tipos e testes passam. Todo pacote assim entra em `custom.esbuild.external` no `serverless.yml`, para seguir no `node_modules` do zip em vez de ir para o bundle. O zip só leva o binário certo quando o `npm ci` roda em Linux x64, como o CI e a Lambda x86_64; um deploy a partir do Windows levaria o binário errado, e trocar a `architecture` da função para arm64 exige o binário `arm64-gnu`. O passo "Package the Lambda" do job `validate` gera o zip e confere que o binário Linux está nele, então a falha aparece no pull request.
 
 ---
 
