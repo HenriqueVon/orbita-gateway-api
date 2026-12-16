@@ -8,7 +8,7 @@ O que o template protege, o que ele deliberadamente não protege e o que um proj
 |---|---|---|
 | API key em toda rota, exceto `/health` | `api-key.middleware.ts`, montado antes das rotas | Só chega à API quem conhece a chave. `401` sem o header e `401` com uma chave errada: o `403` fica reservado a quem está autenticado e não pode fazer aquilo. |
 | Comparação que não vaza a chave | `safe-compare.ts` | A chave é comparada pelo hash SHA-256 com `crypto.timingSafeEqual`, então nem o conteúdo nem o comprimento dela podem ser descobertos pelo tempo de resposta. |
-| Força da chave | `config/env.ts` | A aplicação não inicia com uma `API_KEY` menor que 16 caracteres. O `npm run init` gera 64 caracteres hexadecimais. |
+| Força da chave | `config/env.ts` | A aplicação não inicia com uma `API_KEY` menor que 16 caracteres. Gere um valor aleatório longo, por exemplo `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (64 caracteres hexadecimais). |
 | Sessões de usuário | módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)) | Senhas em Argon2id; o refresh token guardado só como SHA-256 e trocado a cada uso, com o reuso encerrando a sessão; a sessão consultada a cada pedido, então o logout vale na hora. |
 | Limite de logins com falha | `LoginIdentityUseCase`, `rate_limit_counters` | Cinco falhas por e-mail em 15 minutos bloqueiam o e-mail até o fim da janela, com `429` e `Retry-After`; o e-mail é guardado só como hash. |
 | Força do segredo dos tokens | `config/env.ts` | A aplicação não inicia com um `JWT_SECRET` menor que 32 caracteres. |
