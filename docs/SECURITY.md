@@ -6,7 +6,7 @@ O que o template protege, o que ele deliberadamente não protege e o que um proj
 
 | Controle | Onde | O que garante |
 |---|---|---|
-| API key em toda rota, exceto `/health` | `api-key.middleware.ts`, montado antes das rotas | Só chega à API quem conhece a chave. `401` sem o header, `403` com uma chave errada. |
+| API key em toda rota, exceto `/health` | `api-key.middleware.ts`, montado antes das rotas | Só chega à API quem conhece a chave. `401` sem o header e `401` com uma chave errada: o `403` fica reservado a quem está autenticado e não pode fazer aquilo. |
 | Comparação que não vaza a chave | `safe-compare.ts` | A chave é comparada pelo hash SHA-256 com `crypto.timingSafeEqual`, então nem o conteúdo nem o comprimento dela podem ser descobertos pelo tempo de resposta. |
 | Força da chave | `config/env.ts` | A aplicação não inicia com uma `API_KEY` menor que 16 caracteres. O `npm run init` gera 64 caracteres hexadecimais. |
 | Sessões de usuário | módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)) | Senhas em Argon2id; o refresh token guardado só como SHA-256 e trocado a cada uso, com o reuso encerrando a sessão; a sessão consultada a cada pedido, então o logout vale na hora. |
@@ -34,11 +34,11 @@ Uma única chave estática basta para chamadas **serviço a serviço** de poucos
 
 ## Rotação da API key
 
-A aplicação aceita exatamente uma chave, então uma rotação tem uma janela curta em que os chamadores que ainda não mudaram recebem `403`. Para rotacionar:
+A aplicação aceita exatamente uma chave, então uma rotação tem uma janela curta em que os chamadores que ainda não mudaram recebem `401`. Para rotacionar:
 
 1. Gere uma nova chave (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
 2. Atualize o secret `API_KEY` no environment do GitHub (`dev` ou `prd`) e rode o workflow de deploy, que reimplanta a função com o novo valor.
-3. Atualize todos os chamadores no mesmo momento e acompanhe as linhas `http_request` com `status` 403 até elas pararem.
+3. Atualize todos os chamadores no mesmo momento e acompanhe as linhas `http_request` com `status` 401 até elas pararem.
 
 Se a janela não for aceitável, estenda o `api-key.middleware.ts` e o `config/env.ts` para aceitar uma segunda chave durante a rotação, remova a antiga no release seguinte e adicione um teste para cada caso. Isso é uma mudança em um controle de segurança: trate-a como uma decisão.
 

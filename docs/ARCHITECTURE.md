@@ -90,7 +90,7 @@ A ordem em `src/app.ts` faz parte do contrato:
 3. O `express.json()` faz o parse do body. Um body malformado ou grande demais gera um erro que o `errorHandler` transforma em 400 ou 413. Os passos 1 e 2 vêm antes para que essas respostas também tenham o id e uma linha de log.
 4. O `requestContainerMiddleware` cria o container de DI filho e inicia o contexto da requisição, que carrega o request id através de todo `await` (ele começa depois do body parser porque o parser continua a partir de um evento de stream que perderia o contexto).
 5. O `GET /health` responde sem autenticação.
-6. O `apiKeyMiddleware` exige `x-api-key` para tudo que vem depois dele: 401 quando ausente, 403 quando diferente de `API_KEY`.
+6. O `apiKeyMiddleware` exige `x-api-key` para tudo que vem depois dele: 401 quando ausente e 401 quando diferente de `API_KEY`.
 7. O `routes` despacha para o router do módulo em `/v1/api`.
 8. No router, o `validateRequest` faz o parse de params, query e body com o Zod e os substitui pelos valores parseados (400 com os problemas em caso de falha).
    Nas rotas que exigem um usuário, o `authenticateMiddleware` do módulo `identity` vem depois: ele valida o token de acesso, confere que a sessão está ativa e preenche `req.auth` com o usuário, o tenant e o `role` lidos do banco.
