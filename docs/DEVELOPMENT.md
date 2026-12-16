@@ -91,7 +91,7 @@ Todos os endpoints da API ficam em `/v1/api/...` e precisam do header `x-api-key
 | Checagem de tipos | `npm run check:ts` | O CI a executa. |
 | Testes, uma execução | `npm run test:run` | A suíte unitária, sem banco. O que o job `validate` executa. |
 | Testes de integração | `npm run test:integration` | Repositórios e a API inteira em PostgreSQL. Precisa de `docker compose up -d` e `TEST_DATABASE_URL`. O que o job `integration` executa. |
-| Testes, filtrados | `npm run test:run -- <path-or-pattern>` | Exemplo: `npm run test:run -- src/modules/example`. `-t "<name>"` filtra pelo nome do teste. |
+| Testes, filtrados | `npm run test:run -- <path-or-pattern>` | Exemplo: `npm run test:run -- src/modules/audit`. `-t "<name>"` filtra pelo nome do teste. |
 | Testes, watch | `npm run test` / `npm run test:watch` | O `npm run test` inicia o modo watch em um terminal interativo: não o use em scripts. |
 | Rodar os evals | `npm run evals` | Passa os casos de `src/evals/datasets/` pelo roteador e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/`. Veja o `EVALS.md` do `orbita-product-docs`. |
 | Auditar as dependências de produção | `npm run audit:prod` | `npm audit --omit=dev`. Ele reporta; não bloqueia o CI. Veja a [§14](#14-armadilhas-comuns), armadilha 24. |
@@ -133,23 +133,21 @@ Não há script `build` (o empacotamento acontece dentro do `serverless deploy`)
 
 ## 4. Como adicionar um novo módulo
 
-O `src/modules/example` é a referência. Substitua `<m>` (kebab-case), `<Module>` (PascalCase), `<module>` (camelCase) e `<MODULE>` (UPPER_SNAKE) como em [CONVENTIONS.md §3](CONVENTIONS.md#3-convenções-de-nomenclatura).
+O template trazia um módulo CRUD de exemplo, removido na S0. A referência hoje é o `src/modules/audit`, o menor módulo completo: rota, controller, use case, repositório com a sua interface e o seu token, schemas Zod, OpenAPI e specs unitárias e de integração. Para um caso de uso com transação e chamada externa, veja o `src/modules/ai-request`. Substitua `<m>` (kebab-case), `<Module>` (PascalCase), `<module>` (camelCase) e `<MODULE>` (UPPER_SNAKE) como em [CONVENTIONS.md §3](CONVENTIONS.md#3-convenções-de-nomenclatura).
 
-1. **Copie a pasta.** Copie `src/modules/example` para `src/modules/<m>` e renomeie os arquivos e identificadores (`example` → `<m>`, `Example` → `<Module>`, `EXAMPLE` → `<MODULE>`, `/examples` → o path no plural).
-2. **Model e migration.** Adicione o model ao `schema.prisma`, depois siga a [§6](#6-alterando-o-banco-de-dados) para criar a migration e regenerar o client.
-3. **Schemas e DTOs.** Defina os campos, os limites e os campos ordenáveis de `list-<m>-query.schema.ts` em `schemas/`; escreva o schema de resposta (`<m>.schema.ts`) a partir do model do Prisma. Os DTOs seguem os schemas.
-4. **Repositório.** Mantenha as cinco operações; adicione um finder por chave unique de uma coluna e defina os campos filtráveis do `findMany`.
-5. **Use cases.** Coloque as regras de negócio nos use cases (normalização, pré-verificações de unicidade com `ConflictError`).
+1. **Estrutura.** Crie `src/modules/<m>` com as mesmas pastas do `audit` (`dtos/`, `repositories/`, `schemas/`, `usecases/`, `__tests__/`) e os arquivos `<m>.routes.ts`, `<m>.controller.ts` e `<m>.openapi.ts`.
+2. **Model e migration.** Adicione o model ao `schema.prisma`, depois siga a [§6](#6-alterando-o-banco-de-dados) para criar a migration e regenerar o client, e descreva-o em [DATA-MODEL.md](DATA-MODEL.md).
+3. **Schemas e DTOs.** Defina os schemas de entrada em `schemas/` e o schema de resposta a partir do model do Prisma. Os DTOs seguem os schemas.
+4. **Repositório.** Uma interface (`i<m>.repository.ts`), a implementação com o Prisma e o token (`<m>.tokens.ts`). Só o repositório acessa o banco.
+5. **Use cases.** Coloque as regras de negócio nos use cases, que dependem da interface do repositório pelo token.
 6. **Registros centrais** (quatro arquivos; esquecer um é o erro mais comum):
    - `src/shared/container/index.ts`: `container.registerSingleton<I<Module>Repository>(<MODULE>_REPOSITORY, <Module>Repository);`
    - `src/routes.ts`: `router.use(`${basePath}/<plural-path>`, <module>Route);` (um path mais específico antes do seu prefixo)
    - `src/docs/openapi/modules.ts`: `import '@modules/<m>/<m>.openapi';`
    - `src/docs/openapi/tags.ts`: a tag, correspondendo às `tags` das operações.
-7. **Arquivo OpenAPI.** Atualize paths, exemplos e respostas em `<m>.openapi.ts`; adicione o módulo à tabela `modules` no `openapi-contract.spec.ts`.
-8. **Testes.** Ajuste as specs de use case e a spec de rota, e as duas specs de integração (`<m>.repository.integration.spec.ts`, `<m>.api.integration.spec.ts`): o repositório contra o PostgreSQL e o fluxo da API por HTTP.
+7. **Arquivo OpenAPI.** Paths, exemplos e respostas em `<m>.openapi.ts`, com `BearerAuth` nas operações que usam o `authenticateMiddleware`. Um módulo CRUD com rotas `/{id}` também entra na tabela `modules` do `openapi-contract.spec.ts`; hoje ela está vazia, porque nenhum módulo é CRUD.
+8. **Testes.** Specs de use case e as duas de integração (`<m>.repository.integration.spec.ts` e `<m>.api.integration.spec.ts`): o repositório contra o PostgreSQL e o fluxo da API por HTTP.
 9. **Verifique.** `npm run lint`, `npm run check:ts`, `npm run test:run` e `npm run test:integration` ([CONVENTIONS.md §18](CONVENTIONS.md#18-pull-request--definição-de-pronto)).
-
-Para remover o exemplo de um projeto que o manteve, apague `src/modules/example` (as specs de integração dele vão junto), os registros dele (os quatro do passo 6 e as entradas em `openapi-contract.spec.ts`) e o model `Example`, depois rode `npm run prisma:generate`. Apague a pasta da migration dele se a tabela nunca foi implantada; caso contrário, adicione uma nova migration que apague a tabela.
 
 ---
 
@@ -249,7 +247,7 @@ Como a suíte de integração funciona:
 - As specs compartilham o banco, então rodam um arquivo por vez; escreva cada teste para começar de um banco vazio e não depender de outro.
 - No CI, o job `integration` as executa contra um service container de PostgreSQL, e uma falha interrompe as migrations e o deploy.
 
-Padrões a seguir: `src/modules/example/__tests__/` (inclusive os arquivos `*.integration.spec.ts`) e [CONVENTIONS.md §14](CONVENTIONS.md#14-testes). As specs unitárias definem valores de teste de `DATABASE_URL`, `API_KEY` e `JWT_SECRET` em `src/test/setup.ts`, então nunca leem o seu `.env`.
+Padrões a seguir: `src/modules/audit/__tests__/` e `src/modules/ai-request/__tests__/` (inclusive os arquivos `*.integration.spec.ts`) e [CONVENTIONS.md §14](CONVENTIONS.md#14-testes). As specs unitárias definem valores de teste de `DATABASE_URL`, `API_KEY` e `JWT_SECRET` em `src/test/setup.ts`, então nunca leem o seu `.env`.
 
 Os testes não cobrem os seus dados existentes, o desempenho de uma query nem o comportamento com muitos containers do Lambda ao mesmo tempo ([SERVERLESS.md](SERVERLESS.md)).
 

@@ -164,7 +164,7 @@ Regras: use o `logger`, nunca o `console` diretamente; registre eventos e campos
 
 - A autenticação é uma API key estática: o `x-api-key` é comparado com `API_KEY` usando o `safeCompare` (o SHA-256 dos dois lados por meio de `crypto.timingSafeEqual`, então o comprimento da chave também não é revelado). Ela identifica a aplicação chamadora, não um usuário.
 - O `GET /health` é público. Tudo sob `/v1/api` é protegido, porque o middleware de API key é montado antes das rotas.
-- O documento OpenAPI declara a API key globalmente e nenhuma segurança por operação; os testes do OpenAPI falham se isso deixar de corresponder à cadeia de middlewares.
+- O documento OpenAPI declara a API key como segurança global, e as operações que exigem usuário declaram também o `BearerAuth` (veja o último item desta lista). Os testes do OpenAPI falham se isso deixar de corresponder à cadeia de middlewares.
 - Os segredos vivem em variáveis de ambiente lidas e validadas por meio do `src/config/env.ts` (a aplicação não inicia com uma `API_KEY` menor que 16 caracteres); eles chegam ao Lambda por meio do `serverless.yml` e do workflow de deploy.
 - O API Gateway limita toda a API (`serverless.yml`) e responde `429` antes de o Lambda executar. Essa resposta é produzida pela AWS, então não está no documento OpenAPI.
 - A autenticação por usuário é do módulo `identity` ([ADR 0007](adr/0007-identity-module-and-user-sessions.md)): as rotas que a exigem usam o `authenticateMiddleware`, e o documento OpenAPI as marca com `BearerAuth` além da API key. A API key continua obrigatória em toda rota: ela identifica o BFF, e o token identifica o usuário.

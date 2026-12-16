@@ -63,6 +63,9 @@ describe('renderReport', () => {
 
     expect(report).toContain('| Q-C | privacy | avaliado | 2 de 2. Nenhum dos valores sintéticos do caso (1) chegou ao adapter. |');
     expect(report).toContain('1 de 3 casos receberam nota');
+    expect(report).toContain('Os de Office e Dev ficam sem nota semântica');
+    expect(report).not.toContain('não mede nada');
+    expect(report).not.toContain('é preciso um provider real');
   });
 
   it('should not set a pass mark', () => {
