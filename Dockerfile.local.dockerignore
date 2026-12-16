@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!scripts
+!scripts/setup-hooks.mjs
+!prisma.config.ts
+!tsconfig.json
+!src
+!src/**
+src/generated/
+**/.env
+**/.env.*
