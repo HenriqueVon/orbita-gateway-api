@@ -2,7 +2,7 @@
 
 > Gateway de IA da plataforma Órbita: autentica o usuário, roteia cada pedido para um entre dois modelos, aplica o orçamento mensal por equipe e audita o uso, com isolamento por tenant.
 
-Este é o backend do desafio de Tech Lead. A documentação central, com o SDD, a arquitetura, os fluxos, os evals, o roadmap e o roteiro da demonstração, está no [orbita-product-docs](https://github.com/HenriqueVon/orbita-product-docs); a interface do Office, do Dev e da auditoria está no [orbita-assistant-web](https://github.com/HenriqueVon/orbita-assistant-web). Os conceitos de negócio deste serviço estão em [docs/DOMAIN.md](docs/DOMAIN.md).
+Este é o backend do desafio de Tech Lead. A documentação central, com o SDD, a arquitetura, os fluxos, os evals, o roadmap, a instalação e as evidências, está no [orbita-product-docs](https://github.com/HenriqueVon/orbita-product-docs); a interface do Office, do Dev e da auditoria está no [orbita-assistant-web](https://github.com/HenriqueVon/orbita-assistant-web). Os conceitos de negócio deste serviço estão em [docs/DOMAIN.md](docs/DOMAIN.md).
 
 ## O que o Gateway faz
 
@@ -74,7 +74,7 @@ npm run seed
 | `admin.beta@example.com` | `TENANT_ADMIN` | Beta Seguros |
 | `membro.beta@example.com` | `MEMBER` | Beta Seguros |
 
-Todos entram com a senha de `SEED_PASSWORD`. Os orçamentos de cada equipe estão no [roteiro da demonstração](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/DEMO.md).
+Todos entram com a senha de `SEED_PASSWORD`. Os orçamentos de cada equipe estão na [tabela de usuários e orçamentos](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/INSTALACAO.md#usuários-e-orçamentos-da-demonstração).
 
 **6. Iniciar**
 
@@ -93,6 +93,10 @@ A API escuta em `http://localhost:<PORT>/v1/api`. Confira com `curl http://local
 ## Documentação da API
 
 Defina `DOCS_ENABLED=true` (já vem assim no `.env.example`) e rode `npm run dev`: o Swagger UI fica em `http://localhost:<PORT>/docs` e o JSON em `/docs/openapi.json`. Eles são servidos só pelo servidor local, não pelo Lambda. Para gerar o documento: `npm run docs:openapi`.
+
+## Como interpretar a simulação
+
+O Office seleciona frases do texto mascarado, estrutura rascunhos ou classifica a intenção por regras. O Dev analisa a sintaxe de trechos de JavaScript e TypeScript sem rodar o código. O Lite e o Pro compartilham as verificações e diferem no nível de detalhe. Veja [domínio e limites](docs/DOMAIN.md#simuladores-de-office-e-dev). Use dados sintéticos, pois o resumo e o rascunho podem reproduzir trechos do texto.
 
 ## Testes
 
@@ -122,7 +126,7 @@ O CI executa as mesmas verificações, mais os testes de integração contra um 
 npm run evals
 ```
 
-Passa os casos de `src/evals/datasets/` pelo roteador real e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/<data>-evals.md` (uma segunda execução no mesmo dia vira `<data>-evals-2.md`, sem apagar a anterior). Mede quatro dimensões separadas: a decisão de roteamento (12 casos), a qualidade do Office (4 casos), a do Dev (4 casos) e a privacidade (2 casos). Os casos de Office e Dev pontuam a resposta real do adapter por regras declaradas no dataset (uma aproximação, não avaliação semântica); com a frase fixa do simulador atual, as notas saem baixas, e isso é o resultado. Resultados e limites: [EVALS.md](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/EVALS.md).
+Passa os casos de `src/evals/datasets/` pelo roteador real e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/<data>-evals.md` (uma segunda execução no mesmo dia vira `<data>-evals-2.md`, sem apagar a anterior). Mede quatro dimensões separadas: a decisão de roteamento (12 casos), a qualidade do Office (4 casos), a do Dev (4 casos) e a privacidade (2 casos). Os casos de Office e Dev pontuam a resposta real do adapter por regras declaradas no dataset (uma aproximação, não avaliação semântica). A execução com o dataset v3 e as regras 3.1 está no [relatório de 16/12](evals/results/2026-12-16-evals-5.md). Resultados e limites: [EVALS.md](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/EVALS.md).
 
 ## Git hooks
 

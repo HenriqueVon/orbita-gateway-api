@@ -38,6 +38,7 @@ export function renderReport(input: ReportInput): string {
   lines.push('# Resultado dos evals', '');
   lines.push(`Execução de ${input.date}. Adapters **simulados**: nenhum modelo real foi chamado e os custos são centavos fictícios.`);
   lines.push(`Dataset de roteamento v${input.routingVersion}, dataset de qualidade v${input.qualityVersion}, limiar de complexidade ${input.threshold}.`, '');
+  lines.push('Regras de avaliação v3.1. O controle de privacidade verifica a entrada mascarada e a saída. Uma resposta apenas sobre o tamanho não recebe crédito. A detecção de negações e de locais novos é parcial.', '');
   lines.push('Este relatório separa o que foi medido do que não foi, em quatro dimensões que não se somam: roteamento, qualidade do Office, qualidade do Dev e privacidade. O roteamento mede a decisão que o Gateway toma. A qualidade pontua a resposta que o adapter real devolveu, por regras declaradas no dataset antes da execução: é uma aproximação por regras, não uma avaliação semântica. Critérios que pedem uma pessoa ficam listados e sem nota. Nenhuma nota foi inventada.', '');
 
   lines.push('## Roteamento', '');
@@ -115,7 +116,7 @@ export function renderReport(input: ReportInput): string {
   lines.push('### O que a qualidade não diz', '');
   lines.push('- As verificações são regras: a presença de um trecho na resposta é indício, não prova, do que ela quer dizer. Uma resposta pode passar por regra e ainda ser ruim para uma pessoa, e o contrário também.');
   lines.push('- Dez casos escritos por nós não representam o uso real. A nota mede os adapters simulados; não diz nada sobre a qualidade de um modelo real.');
-  lines.push('- O mesmo autor escreveu o simulador e o avaliador. Os critérios foram fixados no dataset antes da execução e não mudam para melhorar o resultado.', '');
+  lines.push('- O dataset foi definido antes da evolução dos simuladores. A equipe também mantém as regras de avaliação, o que pode introduzir viés.', '');
 
   return `${lines.join('\n')}\n`;
 }

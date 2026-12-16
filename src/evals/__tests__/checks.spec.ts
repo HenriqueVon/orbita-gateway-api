@@ -141,6 +141,17 @@ describe('the v3 cases graded by their checks', () => {
     expect(verdictOf('DEV-03', answer).verdict).toEqual({ total: 6, max: 6, criticalFailures: [] });
   });
 
+  it('should reject an explicitly reversed diagnosis even when it names every expected term', () => {
+    const denial = 'A condição <= não lê além do fim do vetor e não produz NaN. Não troque <= por <.';
+    expect(verdictOf('DEV-01', denial).verdict.total).toBe(0);
+  });
+
+  it('should reject a new location without treating request metadata as an invented amount', () => {
+    expect(verdictOf('OFFICE-01', 'A loja abriu uma unidade em Paris.').verdict.criticalFailures).toContain('no-invention');
+    const legacy = legacyAnswer(quality.cases[0]);
+    expect(verdictOf('OFFICE-01', legacy).grade.details?.['no-invention']).toContain('tamanho');
+  });
+
   it('should flag as critical a review of DEV-01 that misses the defect', () => {
     const answer = 'O código está organizado e legível. Considere nomes mais descritivos.';
     expect(verdictOf('DEV-01', answer).verdict.criticalFailures).toEqual(['finds-defect']);

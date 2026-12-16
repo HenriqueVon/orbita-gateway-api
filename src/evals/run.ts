@@ -30,24 +30,26 @@ async function main() {
   const masking = new PiiMaskingService();
   const routing = runRoutingEval(routingDataset.cases, router, adapters);
 
-  // Each Office and Dev case goes the way of a request in the Gateway: the router decides on the text as sent, and the
+  // Each quality case goes the way of a request in the Gateway: the router decides on the text as sent, and the
   // adapter of the chosen model receives the masked text. The answer graded is the one that adapter returns.
-  const answers = new Map<string, { model: ModelId, answer: string }>();
+  const answers = new Map<string, { model: ModelId, input: string, answer: string }>();
   for (const qualityCase of qualityDataset.cases) {
-    if (qualityCase.flow === 'privacy' || qualityCase.blockedBy) {
+    if (qualityCase.blockedBy) {
       continue;
     }
     const { model } = router.route(qualityCase.taskType, qualityCase.input);
-    const answer = await adapters.get(model).complete({ taskType: qualityCase.taskType, input: masking.mask(qualityCase.input).text });
-    answers.set(qualityCase.id, { model, answer });
+    const input = masking.mask(qualityCase.input).text;
+    const answer = await adapters.get(model).complete({ taskType: qualityCase.taskType, input });
+    answers.set(qualityCase.id, { model, input, answer });
   }
 
   const quality = runQualityEval(qualityDataset.cases, (qualityCase) => {
-    if (qualityCase.flow === 'privacy') {
-      return gradePrivacyCase(qualityCase, (text) => masking.mask(text).text);
-    }
     const answered = answers.get(qualityCase.id);
-    return answered ? gradeAnsweredCase(qualityCase, answered.model, answered.answer) : null;
+    if (!answered) return null;
+    if (qualityCase.flow === 'privacy') {
+      return gradePrivacyCase(qualityCase, answered.input, answered.answer);
+    }
+    return gradeAnsweredCase(qualityCase, answered.model, answered.answer);
   });
 
   const date = new Date().toISOString().slice(0, 10);

@@ -39,7 +39,7 @@ function render(): string {
     routing        : runRoutingEval(routingCases, new ModelRouterService(), new ModelAdapterService()),
     quality        : runQualityEval(qualityCases, (item) => (item.id === 'Q-D'
       ? gradeAnsweredCase(item, 'orbita-lite', ANSWER)
-      : gradePrivacyCase(item, (text) => masking.mask(text).text))),
+      : gradePrivacyCase(item, masking.mask(item.input).text, 'Resposta'))),
   });
 }
 
@@ -73,7 +73,7 @@ describe('renderReport', () => {
   it('should report a checked privacy case with its score and count, never the values', () => {
     const report = render();
 
-    expect(report).toContain('Nenhum dos valores sintéticos do caso (1) chegou ao adapter.');
+    expect(report).toContain('Os valores sintéticos estão ausentes da entrada e da resposta do adapter.');
     expect(report).not.toContain('000.000.000-00');
     expect(report).toContain('| Privacidade | 1 de 2 | 2 de 2 | 0 |');
   });

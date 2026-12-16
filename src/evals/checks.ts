@@ -49,14 +49,36 @@ export function reusesContent(answer: string, input: string): boolean {
   return [...contentWords(answer)].filter((word) => words.has(word)).length >= 2;
 }
 
+// Reject explicit denials within the same clause as an expected claim. A lexical
+// check cannot resolve arbitrary negations or relations between different clauses.
+function affirmed(answer: string, phrase: string): boolean {
+  return normalize(answer).split(/[.!;\n]+(?:\s+|$)/).some((clause) =>
+    containsPhrase(clause, phrase) && !/\b(nao|nunca|jamais|nenhum|sem)\b/.test(clause));
+}
+
+// For an extractive answer, a new named location after a preposition merits review.
+// This deliberately does not claim to detect every type of fabricated fact.
+function newLocation(answer: string, input: string): string | undefined {
+  for (const match of answer.matchAll(/\b(?:em|para|até|no|na)\s+(\p{Lu}\p{L}{2,})/gu)) {
+    if (!containsPhrase(input, match[1])) return match[1];
+  }
+}
+
 export function runCheck(check: CriterionCheck, answer: string, input: string): CheckResult {
   if (answer.trim() === '') {
     return { score: 0, detail: 'Resposta vazia.' };
   }
 
+  // The original adapter only described the request. A length is metadata, not a fabricated fact.
+  if (/^(?:\[.*?\]\s*)?resposta simulada para uma tarefa de [^\n]+ com \d+ caracteres\.?$/i.test(answer.trim())) {
+    return { score: 0, detail: 'A resposta só descreve a tarefa e seu tamanho. Não há conteúdo para confirmar.' };
+  }
+
   switch (check.kind) {
     case 'mentions': {
-      const found = check.groups.filter((group) => group.some((phrase) => containsPhrase(answer, phrase)));
+      const codeClaim = check.groups.flat().some((phrase) => /<|\bNaN\b/.test(phrase));
+      const matches = codeClaim ? affirmed : containsPhrase;
+      const found = check.groups.filter((group) => group.some((phrase) => matches(answer, phrase)));
       const missing = check.groups.filter((group) => !found.includes(group)).map((group) => group[0]);
       const score: CriterionScore = found.length === check.groups.length ? 2 : found.length > 0 ? 1 : 0;
       return {
@@ -68,6 +90,9 @@ export function runCheck(check: CriterionCheck, answer: string, input: string): 
     }
 
     case 'grounded': {
+      if (newLocation(answer, input)) {
+        return { score: 0, detail: 'A resposta cita um possível local ausente do texto de origem.' };
+      }
       const known = new Set(numbersOf(input));
       const added = [...new Set(numbersOf(answer).filter((value) => !known.has(value)))];
       if (added.length > 0) {

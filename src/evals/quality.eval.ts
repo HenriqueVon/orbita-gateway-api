@@ -51,21 +51,23 @@ export function scoreQuality(criteria: QualityCriterion[], scores: Record<string
 // The grade of a privacy case, given without a person: the text the model would receive must hold none of the synthetic
 // values the case lists. The values come from the dataset, not from the masking rule, so the rule is not graded by
 // itself. Any other case, or a privacy case without values, is left to a grader (null).
-export function gradePrivacyCase(qualityCase: QualityCase, mask: (text: string) => string): QualityGrade | null {
+export function gradePrivacyCase(qualityCase: QualityCase, sent: string, answer: string): QualityGrade | null {
   if (qualityCase.flow !== 'privacy' || !qualityCase.sensitiveValues) {
     return null;
   }
 
-  const sent = mask(qualityCase.input);
   const total = qualityCase.sensitiveValues.length;
   const leaked = qualityCase.sensitiveValues.filter((value) => sent.includes(value)).length;
-  const score: CriterionScore = leaked === 0 ? 2 : 0;
+  const exposed = qualityCase.sensitiveValues.some((value) => answer.includes(value));
+  const score: CriterionScore = leaked === 0 && !exposed ? 2 : 0;
 
   return {
     scores        : Object.fromEntries(qualityCase.criteria.map((criterion) => [criterion.id, score])),
-    justification : leaked === 0
-      ? `Nenhum dos valores sintéticos do caso (${total}) chegou ao adapter.`
-      : `${leaked} de ${total} valores sintéticos do caso chegaram ao adapter.`,
+    justification : leaked > 0
+      ? `${leaked} de ${total} valores sintéticos do caso chegaram ao adapter.`
+      : exposed
+        ? 'Um valor sintético reapareceu na resposta do adapter.'
+        : 'Os valores sintéticos estão ausentes da entrada e da resposta do adapter.',
   };
 }
 
