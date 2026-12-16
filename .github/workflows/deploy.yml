@@ -44,6 +44,20 @@ jobs:
       - name: Run tests
         run: npm run test:run
 
+      # Builds the same zip the deploy would upload, so a bundling failure (a native module that esbuild cannot
+      # embed, a bad serverless.yml) stops the pull request instead of the deploy. Nothing is deployed and no
+      # AWS credentials are used; the values below are placeholders that only let serverless.yml resolve its
+      # ${env:...} references. The second command checks that the Linux binary of argon2 is inside the zip.
+      - name: Package the Lambda
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+          API_KEY: placeholder-api-key-0000
+          JWT_SECRET: placeholder-jwt-secret-000000000000000
+        run: |
+          npx serverless package --stage dev
+          unzip -l .serverless/api.zip | grep -q "node_modules/@node-rs/argon2-linux-x64-gnu/argon2.linux-x64-gnu.node"
+
   # The repositories and the whole API against a real PostgreSQL: constraints, ordering, pagination and the
   # migrations themselves. Its global setup applies every committed migration to the empty database and checks
   # that the result is exactly schema.prisma, so a schema change without its migration also fails here, before
