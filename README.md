@@ -122,7 +122,7 @@ O CI executa as mesmas verificações, mais os testes de integração contra um 
 npm run evals
 ```
 
-Passa os casos de `src/evals/datasets/` pelo roteador real e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/<data>-evals.md`. Mede a decisão de roteamento (12 casos) e a privacidade (2 casos); os casos de qualidade semântica têm rubrica, mas ficam sem nota, porque a resposta simulada é uma frase fixa. Resultados e limites: [EVALS.md](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/EVALS.md).
+Passa os casos de `src/evals/datasets/` pelo roteador real e pelos adapters simulados, sem banco, sem orçamento e sem `.env`, e escreve o relatório em `evals/results/<data>-evals.md` (uma segunda execução no mesmo dia vira `<data>-evals-2.md`, sem apagar a anterior). Mede quatro dimensões separadas: a decisão de roteamento (12 casos), a qualidade do Office (4 casos), a do Dev (4 casos) e a privacidade (2 casos). Os casos de Office e Dev pontuam a resposta real do adapter por regras declaradas no dataset (uma aproximação, não avaliação semântica); com a frase fixa do simulador atual, as notas saem baixas, e isso é o resultado. Resultados e limites: [EVALS.md](https://github.com/HenriqueVon/orbita-product-docs/blob/develop/EVALS.md).
 
 ## Git hooks
 

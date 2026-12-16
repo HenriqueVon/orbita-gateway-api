@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TASK_TYPES } from '@modules/ai-request/models';
 import { loadQualityDataset, loadRoutingDataset, parseQualityDataset, parseRoutingDataset } from '../dataset';
@@ -25,7 +26,9 @@ describe('the datasets of the repository', () => {
   });
 
   it('should have the quality cases of EVALS.md', () => {
-    expect(quality.cases.map((item) => item.id)).toEqual(['OFFICE-01', 'OFFICE-02', 'DEV-01', 'DEV-02', 'PRIV-01', 'PRIV-02']);
+    expect(quality.cases.map((item) => item.id)).toEqual([
+      'OFFICE-01', 'OFFICE-02', 'OFFICE-03', 'OFFICE-04', 'DEV-01', 'DEV-02', 'DEV-03', 'DEV-04', 'PRIV-01', 'PRIV-02',
+    ]);
   });
 
   it('should run the privacy cases, each with its sensitive values and a critical criterion', () => {
@@ -36,6 +39,26 @@ describe('the datasets of the repository', () => {
       expect(item.blockedBy).toBeUndefined();
       expect(item.sensitiveValues?.length).toBeGreaterThan(0);
       expect(item.criteria.every((criterion) => criterion.critical)).toBe(true);
+    }
+  });
+
+  it('should give every Office and Dev case at least one criterion checked without a person', () => {
+    for (const item of quality.cases.filter((qualityCase) => qualityCase.flow !== 'privacy')) {
+      expect(item.criteria.some((criterion) => criterion.check), item.id).toBe(true);
+    }
+  });
+
+  it('should keep the product code apart from the evals: no module reads a dataset, a case id or a grader', () => {
+    const files = readdirSync(resolve(__dirname, '../../modules'), { recursive: true, encoding: 'utf-8' })
+      .filter((file) => file.endsWith('.ts') && !file.includes('__tests__'));
+    const ids = quality.cases.map((item) => item.id);
+
+    for (const file of files) {
+      const source = readFileSync(resolve(__dirname, '../../modules', file), 'utf-8');
+      expect(source, file).not.toMatch(/evals|quality\.json|routing\.json/);
+      for (const id of ids) {
+        expect(source, file).not.toContain(id);
+      }
     }
   });
 
