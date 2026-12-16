@@ -33,7 +33,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests"
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@asteasolutions/zod-to-openapi": "^9.2.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
@@ -52,19 +52,19 @@
     "@types/node": "^25.0.8",
     "@types/supertest": "^7.2.0",
     "@types/swagger-ui-express": "^4.1.8",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "dotenv": "^18.0.10",
     "esbuild": "^0.28.2",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "prisma": "^7.10.0",
     "serverless": "^3.40.0",
-    "serverless-esbuild": "^1.57.0",
+    "serverless-esbuild": "^1.60.5",
     "serverless-offline": "^13.9.0",
     "serverless-prune-plugin": "^2.1.0",
     "supertest": "^7.2.2",
-    "tsx": "^4.21.0",
-    "typescript-eslint": "^8.53.0",
+    "tsx": "^4.23.16",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.0.18"
   }
 }
